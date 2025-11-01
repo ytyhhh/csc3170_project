@@ -240,14 +240,20 @@ def get_visitor_stats():
         start_date = request.args.get('start_date')
         end_date = request.args.get('end_date')
         
-        # 构建查询
-        from sqlalchemy import Integer, cast
+        # 构建查询 - 返回真实数据（包含 approved 和 completed 状态）
+        from sqlalchemy import Integer, cast, or_
         query = db.session.query(
             Reservation.visit_date,
             db.func.count(Reservation.reservation_id).label('reservation_count'),
             db.func.sum(
                 db.case(
-                    (Reservation.status == 'approved', Reservation.visitor_count),
+                    (or_(Reservation.status == 'approved', Reservation.status == 'completed'), 1),
+                    else_=0
+                )
+            ).label('approved_count'),
+            db.func.sum(
+                db.case(
+                    (or_(Reservation.status == 'approved', Reservation.status == 'completed'), Reservation.visitor_count),
                     else_=0
                 )
             ).label('visitor_count')
@@ -265,8 +271,9 @@ def get_visitor_stats():
         data = [
             {
                 'visit_date': str(row.visit_date),
-                'reservation_count': row.reservation_count or 0,
-                'visitor_count': row.visitor_count or 0,
+                'reservation_count': int(row.reservation_count or 0),
+                'approved_count': int(row.approved_count or 0),
+                'visitor_count': int(row.visitor_count or 0),
             }
             for row in results
         ]
@@ -293,22 +300,28 @@ def get_location_usage():
         start_date = request.args.get('start_date')
         end_date = request.args.get('end_date')
         
-        # 构建查询 - 连接Location表获取地点信息
-        from sqlalchemy import Integer, cast
+        # 构建查询 - 连接Location表获取真实地点使用数据（包含 approved 和 completed 状态）
+        from sqlalchemy import Integer, cast, or_
         query = db.session.query(
             Location.location_name,
             Location.building.label('category'),
             db.func.count(Reservation.reservation_id).label('reservation_count'),
             db.func.sum(
                 db.case(
-                    (Reservation.status == 'approved', Reservation.visitor_count),
+                    (or_(Reservation.status == 'approved', Reservation.status == 'completed'), 1),
+                    else_=0
+                )
+            ).label('approved_count'),
+            db.func.sum(
+                db.case(
+                    (or_(Reservation.status == 'approved', Reservation.status == 'completed'), Reservation.visitor_count),
                     else_=0
                 )
             ).label('total_visitors'),
             db.func.avg(
                 db.case(
-                    (Reservation.status == 'approved', Reservation.visitor_count),
-                    else_=0
+                    (or_(Reservation.status == 'approved', Reservation.status == 'completed'), Reservation.visitor_count),
+                    else_=None
                 )
             ).label('avg_visitors')
         ).join(
@@ -333,9 +346,10 @@ def get_location_usage():
             {
                 'location_name': row.location_name,
                 'category': row.category,
-                'reservation_count': row.reservation_count or 0,
-                'total_visitors': row.total_visitors or 0,
-                'avg_visitors': float(row.avg_visitors) if row.avg_visitors else 0,
+                'reservation_count': int(row.reservation_count or 0),
+                'approved_count': int(row.approved_count or 0),
+                'total_visitors': int(row.total_visitors or 0),
+                'avg_visitors': float(row.avg_visitors) if row.avg_visitors else 0.0,
             }
             for row in results
         ]

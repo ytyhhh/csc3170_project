@@ -53,10 +53,12 @@ function AdminReports() {
       setVisitorStats(stats)
       setLocationUsage(usage)
 
-      // 计算汇总数据
-      const totalReservations = stats.reduce((sum, item) => sum + (item.reservation_count || 0), 0)
-      const totalVisitors = stats.reduce((sum, item) => sum + (item.visitor_count || 0), 0)
-      const approvedCount = usage.reduce((sum, item) => sum + (item.reservation_count || 0), 0)
+      // 计算汇总数据（使用后端返回的真实数据，确保转换为数字）
+      const totalReservations = stats.reduce((sum, item) => sum + Number(item.reservation_count || 0), 0)
+      const approvedCount = stats.reduce((sum, item) => sum + Number(item.approved_count || 0), 0)
+      const totalVisitors = stats.reduce((sum, item) => sum + Number(item.visitor_count || 0), 0)
+      
+      // 批准率 = (已批准预约数 / 总预约数) * 100
       const approvalRate = totalReservations > 0 ? ((approvedCount / totalReservations) * 100).toFixed(1) : 0
 
       setSummary({
@@ -88,6 +90,12 @@ function AdminReports() {
       dataIndex: 'reservation_count',
       key: 'reservation_count',
       sorter: (a, b) => a.reservation_count - b.reservation_count,
+    },
+    {
+      title: '已批准',
+      dataIndex: 'approved_count',
+      key: 'approved_count',
+      sorter: (a, b) => a.approved_count - b.approved_count,
     },
     {
       title: '总访客数',
