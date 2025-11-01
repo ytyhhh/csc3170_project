@@ -1,0 +1,49 @@
+# CUHK(SZ) 访客管理系统 - Python依赖
+# 安装方法: pip install -r requirements.txt
+
+# Flask核心
+Flask==3.0.0
+Flask-CORS==4.0.0
+Flask-JWT-Extended==4.5.3
+
+# 数据库
+PyMySQL==1.1.0
+SQLAlchemy>=2.0.35  # 使用新版本以支持Python 3.13
+Flask-SQLAlchemy==3.1.1
+
+# 数据验证
+pydantic>=2.6.0  # 使用新版本以支持Python 3.13
+email-validator==2.1.0
+
+# 密码加密
+bcrypt==4.1.1
+
+# 环境变量管理
+python-dotenv==1.0.0
+
+# API文档
+flask-swagger-ui==4.11.1
+
+# 日期时间处理
+python-dateutil==2.8.2
+
+# WebSocket支持
+flask-socketio==5.3.5
+python-socketio==5.10.0
+
+# Redis缓存（可选）
+redis==5.0.1
+
+# 二维码生成
+qrcode==7.4.2
+Pillow>=10.2.0  # 更新版本以支持Python 3.13
+
+# 工具类
+requests==2.31.0
+
+# 开发工具
+pytest==7.4.3
+pytest-cov==4.1.0
+black==23.12.0
+flake8==6.1.0
+

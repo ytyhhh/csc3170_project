@@ -1,0 +1,369 @@
+"""
+预约管理路由
+"""
+from flask import Blueprint, request
+from flask_jwt_extended import jwt_required, get_jwt_identity
+from models import db, Reservation, Location, User, CheckIn
+from utils.response import success_response, error_response, paginated_response
+from utils.auth import get_current_user
+from pydantic import BaseModel, validator
+from datetime import datetime, date, time
+
+reservations_bp = Blueprint('reservations', __name__)
+
+
+class CreateReservationRequest(BaseModel):
+    """创建预约请求模型"""
+    visit_date: date
+    visit_time_start: time
+    visit_time_end: time
+    location_id: int
+    purpose: str
+    visitor_count: int = 1  # 访客人数，默认1
+    
+    @validator('visit_date')
+    def validate_visit_date(cls, v):
+        if v < date.today():
+            raise ValueError('预约日期不能是过去的日期')
+        return v
+    
+    @validator('purpose')
+    def validate_purpose(cls, v):
+        if not v or len(v) < 5:
+            raise ValueError('访问目的至少5个字符')
+        if len(v) > 255:
+            raise ValueError('访问目的不能超过255个字符')
+        return v
+
+
+@reservations_bp.route('', methods=['POST'])
+@jwt_required()
+def create_reservation():
+    """
+    创建预约
+    
+    POST /api/v1/reservations
+    """
+    try:
+        user = get_current_user()
+        if not user:
+            return error_response(message='用户不存在', code=404)
+        
+        data = request.get_json()
+        
+        # 数据验证
+        try:
+            req = CreateReservationRequest(**data)
+        except Exception as e:
+            return error_response(
+                message='请求参数验证失败',
+                code=400,
+                details={'error': str(e)}
+            )
+        
+        # 检查地点是否存在且可用
+        location = Location.query.get(req.location_id)
+        if not location:
+            return error_response(
+                message='地点不存在',
+                code=404,
+                error_code='LOC_001'
+            )
+        
+        if not location.is_available:
+            return error_response(
+                message='该地点暂不可预约',
+                code=400,
+                error_code='LOC_002'
+            )
+        
+        # 检查时间是否合理
+        if req.visit_time_end <= req.visit_time_start:
+            return error_response(
+                message='结束时间必须晚于开始时间',
+                code=400,
+                error_code='RES_002'
+            )
+        
+        # 检查是否有时间冲突（简单版，完整版在数据库触发器中）
+        conflicts = Reservation.query.filter(
+            Reservation.location_id == req.location_id,
+            Reservation.visit_date == req.visit_date,
+            Reservation.status.in_(['pending', 'approved']),
+            db.or_(
+                db.and_(
+                    Reservation.visit_time_start < req.visit_time_end,
+                    Reservation.visit_time_end > req.visit_time_start
+                )
+            )
+        ).count()
+        
+        if conflicts >= location.capacity:
+            return error_response(
+                message='该时段已满，请选择其他时间',
+                code=409,
+                error_code='RES_004'
+            )
+        
+        # 创建预约
+        reservation = Reservation(
+            visitor_id=user.user_id,
+            visit_date=req.visit_date,
+            visit_time_start=req.visit_time_start,
+            visit_time_end=req.visit_time_end,
+            location_id=req.location_id,
+            purpose=req.purpose,
+            visitor_count=req.visitor_count,
+            status='pending'
+        )
+        
+        db.session.add(reservation)
+        db.session.commit()
+        
+        # 生成二维码
+        qr_code = f"QR{str(reservation.reservation_id).zfill(8)}"
+        checkin = CheckIn(
+            reservation_id=reservation.reservation_id,
+            qr_code=qr_code,
+            status='not_arrived'
+        )
+        db.session.add(checkin)
+        db.session.commit()
+        
+        result = reservation.to_dict(include_relations=True)
+        result['qr_code'] = qr_code
+        
+        return success_response(
+            message='预约创建成功，请等待审批',
+            code=201,
+            data=result
+        )
+        
+    except Exception as e:
+        db.session.rollback()
+        return error_response(
+            message=f'创建预约失败: {str(e)}',
+            code=500
+        )
+
+
+@reservations_bp.route('/my', methods=['GET'])
+@jwt_required()
+def get_my_reservations():
+    """
+    获取我的预约列表
+    
+    GET /api/v1/reservations/my?status=all&page=1&limit=10
+    """
+    try:
+        user = get_current_user()
+        if not user:
+            return error_response(message='用户不存在', code=404)
+        
+        # 获取查询参数
+        status = request.args.get('status', 'all')
+        page = int(request.args.get('page', 1))
+        limit = int(request.args.get('limit', 20))
+        
+        # 构建查询
+        query = Reservation.query.filter_by(visitor_id=user.user_id)
+        
+        if status != 'all':
+            try:
+                status_enum = ReservationStatus(status)
+                query = query.filter_by(status=status_enum)
+            except ValueError:
+                return error_response(message='无效的状态参数', code=400)
+        
+        # 排序
+        query = query.order_by(Reservation.created_at.desc())
+        
+        # 分页
+        total = query.count()
+        reservations = query.offset((page - 1) * limit).limit(limit).all()
+        
+        # 转换为字典
+        items = [r.to_dict(include_relations=True) for r in reservations]
+        
+        return paginated_response(
+            items=items,
+            total=total,
+            page=page,
+            limit=limit
+        )
+        
+    except Exception as e:
+        return error_response(
+            message=f'获取预约列表失败: {str(e)}',
+            code=500
+        )
+
+
+@reservations_bp.route('/<int:reservation_id>', methods=['GET'])
+@jwt_required()
+def get_reservation(reservation_id):
+    """
+    获取预约详情
+    
+    GET /api/v1/reservations/{reservation_id}
+    """
+    try:
+        user = get_current_user()
+        if not user:
+            return error_response(message='用户不存在', code=404)
+        
+        reservation = Reservation.query.get(reservation_id)
+        
+        if not reservation:
+            return error_response(
+                message='预约不存在',
+                code=404,
+                error_code='RES_001'
+            )
+        
+        # 权限检查：只能查看自己的预约（管理员除外）
+        if reservation.visitor_id != user.user_id and user.role.value == 'visitor':
+            return error_response(
+                message='无权查看此预约',
+                code=403
+            )
+        
+        return success_response(
+            data=reservation.to_dict(include_relations=True)
+        )
+        
+    except Exception as e:
+        return error_response(
+            message=f'获取预约详情失败: {str(e)}',
+            code=500
+        )
+
+
+@reservations_bp.route('/<int:reservation_id>', methods=['PUT'])
+@jwt_required()
+def update_reservation(reservation_id):
+    """
+    修改预约
+    
+    PUT /api/v1/reservations/{reservation_id}
+    """
+    try:
+        user = get_current_user()
+        if not user:
+            return error_response(message='用户不存在', code=404)
+        
+        reservation = Reservation.query.get(reservation_id)
+        
+        if not reservation:
+            return error_response(
+                message='预约不存在',
+                code=404,
+                error_code='RES_001'
+            )
+        
+        # 权限检查
+        if reservation.visitor_id != user.user_id:
+            return error_response(
+                message='无权修改此预约',
+                code=403
+            )
+        
+        # 状态检查：只能修改pending或approved状态的预约
+        if reservation.status not in ['pending', 'approved']:
+            return error_response(
+                message='该预约状态不允许修改',
+                code=400,
+                error_code='RES_007'
+            )
+        
+        data = request.get_json()
+        
+        # 数据验证
+        try:
+            req = CreateReservationRequest(**data)
+        except Exception as e:
+            return error_response(
+                message='请求参数验证失败',
+                code=400,
+                details={'error': str(e)}
+            )
+        
+        # 更新预约信息
+        reservation.visit_date = req.visit_date
+        reservation.visit_time_start = req.visit_time_start
+        reservation.visit_time_end = req.visit_time_end
+        reservation.location_id = req.location_id
+        reservation.purpose = req.purpose
+        
+        # 如果修改了已批准的预约，重置为待审批
+        if reservation.status == 'approved':
+            reservation.status = 'pending'
+            reservation.reviewer_id = None
+            reservation.review_time = None
+            reservation.review_comment = '[需重新审批] 原因：预约信息已修改'
+        
+        db.session.commit()
+        
+        return success_response(
+            message='预约已修改' + ('，需重新审批' if reservation.status == 'pending' else ''),
+            data=reservation.to_dict(include_relations=True)
+        )
+        
+    except Exception as e:
+        db.session.rollback()
+        return error_response(
+            message=f'修改预约失败: {str(e)}',
+            code=500
+        )
+
+
+@reservations_bp.route('/<int:reservation_id>', methods=['DELETE'])
+@jwt_required()
+def cancel_reservation(reservation_id):
+    """
+    取消预约
+    
+    DELETE /api/v1/reservations/{reservation_id}
+    """
+    try:
+        user = get_current_user()
+        if not user:
+            return error_response(message='用户不存在', code=404)
+        
+        reservation = Reservation.query.get(reservation_id)
+        
+        if not reservation:
+            return error_response(
+                message='预约不存在',
+                code=404,
+                error_code='RES_001'
+            )
+        
+        # 权限检查
+        if reservation.visitor_id != user.user_id:
+            return error_response(
+                message='无权取消此预约',
+                code=403
+            )
+        
+        # 状态检查
+        if reservation.status in ['completed', 'cancelled']:
+            return error_response(
+                message='该预约已完成或已取消，无法操作',
+                code=400,
+                error_code='RES_007'
+            )
+        
+        # 更新状态为已取消
+        reservation.status = 'cancelled'
+        db.session.commit()
+        
+        return success_response(message='预约已取消')
+        
+    except Exception as e:
+        db.session.rollback()
+        return error_response(
+            message=f'取消预约失败: {str(e)}',
+            code=500
+        )
+

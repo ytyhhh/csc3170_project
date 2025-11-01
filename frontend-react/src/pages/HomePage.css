@@ -1,0 +1,150 @@
+/* 顶部导航栏 */
+.top-header {
+  background: #5e0088;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+}
+
+.logo-img {
+  height: 70px;
+  width: auto;
+  object-fit: contain;
+}
+
+.user-info {
+  color: white;
+  font-size: 14px;
+}
+
+/* 主背景区域 */
+.hero-section {
+  position: relative;
+  height: calc(100vh - 90px);
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.3)),
+    url('/首页.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(107, 44, 145, 0.2) 0%,
+    rgba(74, 155, 142, 0.2) 100%
+  );
+}
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  color: white;
+  animation: fadeInUp 1s ease;
+  margin-top: -40px;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.main-title {
+  font-size: 3em;
+  font-weight: 500;
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', 'Arial', sans-serif;
+  margin-bottom: 15px;
+  letter-spacing: 3px;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+}
+
+.sub-title {
+  font-size: 1.8em;
+  font-weight: 400;
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', 'Arial', sans-serif;
+  margin-bottom: 50px;
+  opacity: 0.95;
+  letter-spacing: 2px;
+}
+
+/* 登录按钮 */
+.login-btn {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  padding: 18px 80px;
+  font-size: 1.3em;
+  font-weight: 500;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  letter-spacing: 2px;
+}
+
+.login-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+}
+
+.login-btn:active {
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* 底部信息 */
+.footer-info {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9em;
+  z-index: 10;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .main-title {
+    font-size: 2em;
+  }
+
+  .sub-title {
+    font-size: 1.2em;
+  }
+
+  .login-btn {
+    padding: 15px 50px;
+    font-size: 1.1em;
+  }
+
+  .school-name {
+    font-size: 14px;
+  }
+}
+

@@ -1,0 +1,148 @@
+.landing-page {
+  min-height: 100vh;
+  background: #fff;
+}
+
+.top-header {
+  background: linear-gradient(135deg, #6b2c91 0%, #8b3fa8 100%);
+  height: 60px;
+  display: flex;
+  align-items: center;
+  padding: 0 30px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.logo {
+  height: 45px;
+  width: 45px;
+  background: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: #6b2c91;
+  font-size: 16px;
+}
+
+.school-name {
+  color: white;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.school-name-en {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.hero-section {
+  position: relative;
+  height: calc(100vh - 60px);
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.3)),
+              url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><rect fill="%236b2c91" width="1200" height="800"/><rect fill="%234a9b8e" x="200" y="100" width="300" height="400" opacity="0.3"/><rect fill="%23ff6b6b" x="600" y="200" width="400" height="300" opacity="0.3"/><circle fill="%23ffd93d" cx="900" cy="500" r="150" opacity="0.2"/></svg>');
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(107, 44, 145, 0.7) 0%, rgba(74, 155, 142, 0.6) 100%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  color: white;
+  animation: fadeInUp 1s ease;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.main-title {
+  font-size: 3em;
+  font-weight: 300;
+  margin-bottom: 15px;
+  letter-spacing: 3px;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+}
+
+.sub-title {
+  font-size: 1.8em;
+  font-weight: 300;
+  margin-bottom: 50px;
+  opacity: 0.95;
+  letter-spacing: 2px;
+}
+
+.login-btn {
+  height: 56px !important;
+  padding: 0 80px !important;
+  font-size: 1.3em !important;
+  font-weight: 500 !important;
+  border-radius: 50px !important;
+  letter-spacing: 2px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2) !important;
+  transition: all 0.4s ease !important;
+}
+
+.login-btn:hover {
+  transform: translateY(-3px) scale(1.05) !important;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3) !important;
+}
+
+.footer-info {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9em;
+  z-index: 10;
+}
+
+@media (max-width: 768px) {
+  .main-title {
+    font-size: 2em;
+  }
+  
+  .sub-title {
+    font-size: 1.2em;
+  }
+  
+  .login-btn {
+    padding: 0 50px !important;
+    font-size: 1.1em !important;
+  }
+  
+  .school-name {
+    font-size: 14px;
+  }
+}
+
