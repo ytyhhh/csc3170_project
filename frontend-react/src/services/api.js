@@ -100,5 +100,14 @@ export const checkinAPI = {
   checkout: (data) => api.post('/checkin/checkout', data),
 }
 
+// Blacklist API
+export const blacklistAPI = {
+  getBlacklist: (params) => api.get('/blacklist', { params }),
+  addToBlacklist: (data) => api.post('/blacklist', data),
+  updateBlacklist: (id, data) => api.put(`/blacklist/${id}`, data),
+  removeFromBlacklist: (id) => api.delete(`/blacklist/${id}`),
+  checkBlacklistStatus: (userId) => api.get(`/blacklist/check/${userId}`),
+}
+
 export default api
 

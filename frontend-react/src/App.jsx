@@ -9,6 +9,7 @@ import Locations from './pages/Locations'
 import Notifications from './pages/Notifications'
 import AdminReservations from './pages/admin/AdminReservations'
 import AdminReports from './pages/admin/AdminReports'
+import AdminBlacklist from './pages/admin/AdminBlacklist'
 import LoginModal from './components/LoginModal'
 import RegisterModal from './components/RegisterModal'
 import Toast from './components/Toast'
@@ -137,6 +138,7 @@ function App() {
         <Route path="notifications" element={<Notifications />} />
             <Route path="admin/reservations" element={<AdminReservations />} />
             <Route path="admin/reports" element={<AdminReports />} />
+            <Route path="admin/blacklist" element={<AdminBlacklist />} />
       </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

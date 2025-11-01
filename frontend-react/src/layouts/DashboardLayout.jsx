@@ -11,6 +11,7 @@ import {
   LogoutOutlined,
   TeamOutlined,
   BarChartOutlined,
+  UserDeleteOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '../store/authStore'
 import './DashboardLayout.css'
@@ -109,6 +110,11 @@ function DashboardLayout() {
       key: '/dashboard/admin/reports',
       icon: <BarChartOutlined />,
       label: '统计报表',
+    },
+    {
+      key: '/dashboard/admin/blacklist',
+      icon: <UserDeleteOutlined />,
+      label: '黑名单管理',
     },
   ]
 

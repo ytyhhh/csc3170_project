@@ -3,7 +3,7 @@
 """
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from models import db, Reservation, Location, User, CheckIn
+from models import db, Reservation, Location, User, CheckIn, Blacklist
 from utils.response import success_response, error_response, paginated_response
 from utils.auth import get_current_user
 from pydantic import BaseModel, validator
@@ -48,6 +48,27 @@ def create_reservation():
         user = get_current_user()
         if not user:
             return error_response(message='用户不存在', code=404)
+        
+        # 检查用户是否在黑名单中
+        blacklist_entry = Blacklist.query.filter_by(
+            user_id=user.user_id,
+            is_active=True
+        ).first()
+        
+        if blacklist_entry:
+            # 检查是否过期
+            if blacklist_entry.ban_until and blacklist_entry.ban_until < datetime.now():
+                # 已过期，自动解除
+                blacklist_entry.is_active = False
+                db.session.commit()
+            else:
+                # 仍在封禁期内
+                ban_info = f"永久封禁" if not blacklist_entry.ban_until else f"封禁至 {blacklist_entry.ban_until.strftime('%Y-%m-%d %H:%M')}"
+                return error_response(
+                    message=f'您已被加入黑名单，无法创建预约。原因：{blacklist_entry.reason}。{ban_info}',
+                    code=403,
+                    error_code='BLACKLIST_001'
+                )
         
         data = request.get_json()
         

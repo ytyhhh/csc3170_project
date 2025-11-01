@@ -96,6 +96,7 @@ def register_blueprints(app):
     from routes.notifications import notifications_bp
     from routes.admin import admin_bp
     from routes.checkin import checkin_bp
+    from routes.blacklist import blacklist_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/v1/auth')
     app.register_blueprint(users_bp, url_prefix='/api/v1/users')
@@ -104,6 +105,7 @@ def register_blueprints(app):
     app.register_blueprint(notifications_bp, url_prefix='/api/v1/notifications')
     app.register_blueprint(admin_bp, url_prefix='/api/v1/admin')
     app.register_blueprint(checkin_bp, url_prefix='/api/v1/checkin')
+    app.register_blueprint(blacklist_bp, url_prefix='/api/v1/blacklist')
 
 
 def register_error_handlers(app):

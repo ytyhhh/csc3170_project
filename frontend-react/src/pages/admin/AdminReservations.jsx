@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Card, Table, Tag, Button, Space, Modal, Input, message, Select, DatePicker } from 'antd'
-import { CheckOutlined, CloseOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons'
-import { adminAPI } from '../../services/api'
+import { CheckOutlined, CloseOutlined, EyeOutlined, FilterOutlined, UserDeleteOutlined } from '@ant-design/icons'
+import { adminAPI, blacklistAPI } from '../../services/api'
 import dayjs from 'dayjs'
 
 const { TextArea } = Input
@@ -14,9 +14,12 @@ function AdminReservations() {
   const [detailModalVisible, setDetailModalVisible] = useState(false)
   const [approveModalVisible, setApproveModalVisible] = useState(false)
   const [denyModalVisible, setDenyModalVisible] = useState(false)
+  const [blacklistModalVisible, setBlacklistModalVisible] = useState(false)
   const [selectedReservation, setSelectedReservation] = useState(null)
   const [adminComment, setAdminComment] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [blacklistReason, setBlacklistReason] = useState('')
+  const [banUntil, setBanUntil] = useState(null)
 
   useEffect(() => {
     fetchReservations()
@@ -76,6 +79,29 @@ function AdminReservations() {
       fetchReservations()
     } catch (error) {
       message.error('拒绝失败')
+    }
+  }
+
+  const handleAddToBlacklist = async () => {
+    if (!selectedReservation) return
+    if (!blacklistReason.trim()) {
+      message.warning('请填写封禁原因')
+      return
+    }
+    try {
+      await blacklistAPI.addToBlacklist({
+        user_id: selectedReservation.visitor_id,
+        reason: blacklistReason,
+        ban_until: banUntil ? banUntil.toISOString() : null,
+      })
+      message.success('已添加到黑名单')
+      setBlacklistModalVisible(false)
+      setDetailModalVisible(false)
+      setBlacklistReason('')
+      setBanUntil(null)
+      fetchReservations()
+    } catch (error) {
+      message.error('添加失败: ' + (error.response?.data?.message || error.message))
     }
   }
 
@@ -234,7 +260,22 @@ function AdminReservations() {
         title="预约详情"
         open={detailModalVisible}
         onCancel={() => setDetailModalVisible(false)}
-        footer={null}
+        footer={
+          <Space>
+            <Button
+              danger
+              icon={<UserDeleteOutlined />}
+              onClick={() => {
+                setBlacklistModalVisible(true)
+              }}
+            >
+              加入黑名单
+            </Button>
+            <Button onClick={() => setDetailModalVisible(false)}>
+              关闭
+            </Button>
+          </Space>
+        }
         width={600}
       >
         {selectedReservation && (
@@ -312,6 +353,57 @@ function AdminReservations() {
           onChange={(e) => setAdminComment(e.target.value)}
           required
         />
+      </Modal>
+
+      {/* 黑名单模态框 */}
+      <Modal
+        title="添加到黑名单"
+        open={blacklistModalVisible}
+        onOk={handleAddToBlacklist}
+        onCancel={() => {
+          setBlacklistModalVisible(false)
+          setBlacklistReason('')
+          setBanUntil(null)
+        }}
+        okText="确认添加"
+        okButtonProps={{ danger: true }}
+        cancelText="取消"
+        width={500}
+      >
+        {selectedReservation && (
+          <>
+            <p style={{ marginBottom: '16px', color: '#ff4d4f' }}>
+              ⚠️ 确认将用户 <strong>{selectedReservation.username}</strong> 添加到黑名单？
+            </p>
+            <p style={{ marginBottom: '8px', fontSize: '12px', color: '#666' }}>
+              黑名单用户将无法创建新预约
+            </p>
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', marginBottom: '8px' }}>封禁原因（必填）</label>
+              <TextArea
+                rows={4}
+                placeholder="请输入封禁原因，如：多次预约未到场、违反规定等"
+                value={blacklistReason}
+                onChange={(e) => setBlacklistReason(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px' }}>
+                解禁时间（可选，不设置则永久封禁）
+              </label>
+              <DatePicker
+                showTime
+                format="YYYY-MM-DD HH:mm:ss"
+                placeholder="选择解禁时间"
+                value={banUntil}
+                onChange={setBanUntil}
+                style={{ width: '100%' }}
+                disabledDate={(current) => current && current < dayjs().startOf('day')}
+              />
+            </div>
+          </>
+        )}
       </Modal>
     </div>
   )
