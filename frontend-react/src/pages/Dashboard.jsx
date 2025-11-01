@@ -5,6 +5,9 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   EnvironmentOutlined,
+  TeamOutlined,
+  BarChartOutlined,
+  EditOutlined,
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { reservationsAPI, adminAPI } from '../services/api'
@@ -95,14 +98,17 @@ function Dashboard() {
     {
       title: '操作',
       key: 'action',
-      render: (_, record) => (
-        <Button
-          type="link"
-          onClick={() => navigate('/dashboard/reservations')}
-        >
-          查看详情
-        </Button>
-      ),
+      render: (_, record) => {
+        const isAdmin = user?.role === 'admin' || user?.role === 'staff'
+        return (
+          <Button
+            type="link"
+            onClick={() => navigate(isAdmin ? '/dashboard/admin/reservations' : '/dashboard/reservations')}
+          >
+            查看详情
+          </Button>
+        )
+      },
     },
   ]
 
@@ -163,25 +169,133 @@ function Dashboard() {
         style={{ marginBottom: '24px' }}
       >
         <Row gutter={16}>
-          <Col>
-            <Button
-              type="primary"
-              icon={<CalendarOutlined />}
-              size="large"
-              onClick={() => navigate('/dashboard/reservations/create')}
-            >
-              创建新预约
-            </Button>
-          </Col>
-          <Col>
-            <Button
-              icon={<EnvironmentOutlined />}
-              size="large"
-              onClick={() => navigate('/dashboard/locations')}
-            >
-              浏览地点
-            </Button>
-          </Col>
+          {/* 访客快速操作 */}
+          {user?.role === 'visitor' && (
+            <>
+              <Col>
+                <Button
+                  type="primary"
+                  icon={<CalendarOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/reservations/create')}
+                >
+                  创建新预约
+                </Button>
+              </Col>
+              <Col>
+                <Button
+                  icon={<EnvironmentOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/locations')}
+                >
+                  浏览地点
+                </Button>
+              </Col>
+              <Col>
+                <Button
+                  icon={<ClockCircleOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/reservations')}
+                >
+                  我的预约
+                </Button>
+              </Col>
+            </>
+          )}
+
+          {/* 员工快速操作 */}
+          {user?.role === 'staff' && (
+            <>
+              <Col>
+                <Button
+                  type="primary"
+                  icon={<TeamOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/admin/reservations')}
+                >
+                  预约管理
+                </Button>
+              </Col>
+              <Col>
+                <Button
+                  icon={<BarChartOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/admin/reports')}
+                >
+                  统计报表
+                </Button>
+              </Col>
+              <Col>
+                <Button
+                  icon={<EnvironmentOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/locations')}
+                >
+                  浏览地点
+                </Button>
+              </Col>
+              {stats.pending > 0 && (
+                <Col>
+                  <Button
+                    type="primary"
+                    danger
+                    icon={<ClockCircleOutlined />}
+                    size="large"
+                    onClick={() => navigate('/dashboard/admin/reservations')}
+                  >
+                    待处理 ({stats.pending})
+                  </Button>
+                </Col>
+              )}
+            </>
+          )}
+
+          {/* 管理员快速操作 */}
+          {user?.role === 'admin' && (
+            <>
+              <Col>
+                <Button
+                  type="primary"
+                  icon={<TeamOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/admin/reservations')}
+                >
+                  预约管理
+                </Button>
+              </Col>
+              <Col>
+                <Button
+                  icon={<BarChartOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/admin/reports')}
+                >
+                  统计报表
+                </Button>
+              </Col>
+              <Col>
+                <Button
+                  icon={<EnvironmentOutlined />}
+                  size="large"
+                  onClick={() => navigate('/dashboard/locations')}
+                >
+                  地点管理
+                </Button>
+              </Col>
+              {stats.pending > 0 && (
+                <Col>
+                  <Button
+                    type="primary"
+                    danger
+                    icon={<ClockCircleOutlined />}
+                    size="large"
+                    onClick={() => navigate('/dashboard/admin/reservations')}
+                  >
+                    待处理 ({stats.pending})
+                  </Button>
+                </Col>
+              )}
+            </>
+          )}
         </Row>
       </Card>
 
@@ -196,7 +310,13 @@ function Dashboard() {
         />
         {recentReservations.length > 0 && (
           <div style={{ marginTop: '16px', textAlign: 'center' }}>
-            <Button type="link" onClick={() => navigate('/dashboard/reservations')}>
+            <Button 
+              type="link" 
+              onClick={() => {
+                const isAdmin = user?.role === 'admin' || user?.role === 'staff'
+                navigate(isAdmin ? '/dashboard/admin/reservations' : '/dashboard/reservations')
+              }}
+            >
               查看全部预约 →
             </Button>
           </div>
