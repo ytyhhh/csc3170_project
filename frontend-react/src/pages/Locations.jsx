@@ -23,6 +23,8 @@ function Locations() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const isAdmin = user?.role === 'admin'
+  const isStaff = user?.role === 'staff'
+  const isVisitor = user?.role === 'visitor'
 
   useEffect(() => {
     fetchLocations()
@@ -183,17 +185,17 @@ function Locations() {
                           编辑地点
                         </Button>
                       ]
-                    : [
-                        location.is_available && (
-                          <Button
-                            type="link"
-                            icon={<PlusOutlined />}
-                            onClick={() => handleReserve(location.location_id)}
-                          >
-                            预约此地点
-                          </Button>
-                        ),
+                    : isVisitor && location.is_available
+                    ? [
+                        <Button
+                          type="link"
+                          icon={<PlusOutlined />}
+                          onClick={() => handleReserve(location.location_id)}
+                        >
+                          预约此地点
+                        </Button>
                       ]
+                    : []
                 }
               >
                 <Card.Meta
