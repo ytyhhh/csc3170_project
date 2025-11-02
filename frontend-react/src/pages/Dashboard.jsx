@@ -36,7 +36,7 @@ function Dashboard() {
       // 管理员和工作人员查看所有预约，普通用户查看自己的预约
       const isAdmin = user?.role === 'admin' || user?.role === 'staff'
       const response = isAdmin 
-        ? await adminAPI.getAllReservations()         // 管理员查看所有预约
+        ? await adminAPI.getAllReservations({ limit: 1000 })  // 管理员查看所有预约，设置大limit避免分页限制
         : await reservationsAPI.getMyReservations()   // 普通用户查看自己的预约
       
       // API响应格式：{ code: 200, data: { items: [...] } } 或 { code: 200, data: [...] }

@@ -26,6 +26,7 @@ function AdminReports() {
   const [summary, setSummary] = useState({
     total_reservations: 0,
     total_visitors: 0,
+    all_visitors: 0,
     approved_count: 0,
     approval_rate: 0,
   })
@@ -56,7 +57,8 @@ function AdminReports() {
       // 计算汇总数据（使用后端返回的真实数据，确保转换为数字）
       const totalReservations = stats.reduce((sum, item) => sum + Number(item.reservation_count || 0), 0)
       const approvedCount = stats.reduce((sum, item) => sum + Number(item.approved_count || 0), 0)
-      const totalVisitors = stats.reduce((sum, item) => sum + Number(item.visitor_count || 0), 0)
+      const totalVisitors = stats.reduce((sum, item) => sum + Number(item.visitor_count || 0), 0)  // 已批准的访客数
+      const allVisitors = stats.reduce((sum, item) => sum + Number(item.total_visitor_count || 0), 0)  // 所有预约的总访客数
       
       // 批准率 = (已批准预约数 / 总预约数) * 100
       const approvalRate = totalReservations > 0 ? ((approvedCount / totalReservations) * 100).toFixed(1) : 0
@@ -64,6 +66,7 @@ function AdminReports() {
       setSummary({
         total_reservations: totalReservations,
         total_visitors: totalVisitors,
+        all_visitors: allVisitors,
         approved_count: approvedCount,
         approval_rate: approvalRate,
       })
@@ -132,37 +135,27 @@ function AdminReports() {
 
       {/* 统计概览 */}
       <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} lg={8}>
           <Card className="custom-card">
             <Statistic
-              title="总预约数"
-              value={summary.total_reservations}
+              title="总预约数（已批准/全部）"
+              value={`${summary.approved_count} / ${summary.total_reservations}`}
               prefix={<CalendarOutlined />}
               valueStyle={{ color: '#6b2c91' }}
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} lg={8}>
           <Card className="custom-card">
             <Statistic
-              title="总访客数"
-              value={Number(summary.total_visitors) || 0}
+              title="总访客数（已批准/全部）"
+              value={`${Number(summary.total_visitors) || 0} / ${Number(summary.all_visitors) || 0}`}
               prefix={<UserOutlined />}
               valueStyle={{ color: '#4a9b8e' }}
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card className="custom-card">
-            <Statistic
-              title="已批准预约"
-              value={summary.approved_count}
-              prefix={<EnvironmentOutlined />}
-              valueStyle={{ color: '#52c41a' }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} lg={8}>
           <Card className="custom-card">
             <Statistic
               title="批准率"

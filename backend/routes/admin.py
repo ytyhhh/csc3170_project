@@ -256,7 +256,8 @@ def get_visitor_stats():
                     (or_(Reservation.status == 'approved', Reservation.status == 'completed'), Reservation.visitor_count),
                     else_=0
                 )
-            ).label('visitor_count')
+            ).label('visitor_count'),
+            db.func.sum(Reservation.visitor_count).label('total_visitor_count')  # 所有预约的总访客数
         )
         
         if start_date:
@@ -274,6 +275,7 @@ def get_visitor_stats():
                 'reservation_count': int(row.reservation_count or 0),
                 'approved_count': int(row.approved_count or 0),
                 'visitor_count': int(row.visitor_count or 0),
+                'total_visitor_count': int(row.total_visitor_count or 0),  # 所有预约的总访客数
             }
             for row in results
         ]
