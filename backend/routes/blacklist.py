@@ -29,7 +29,7 @@ class UpdateBlacklistRequest(BaseModel):
 
 @blacklist_bp.route('', methods=['GET'])
 @jwt_required()
-@role_required(UserRole.ADMIN)
+@role_required(UserRole.STAFF, UserRole.ADMIN)
 def get_blacklist():
     """
     获取黑名单列表
@@ -99,7 +99,7 @@ def get_blacklist():
 
 @blacklist_bp.route('', methods=['POST'])
 @jwt_required()
-@role_required(UserRole.ADMIN)
+@role_required(UserRole.STAFF, UserRole.ADMIN)
 def add_to_blacklist():
     """
     添加用户到黑名单
@@ -168,7 +168,7 @@ def add_to_blacklist():
 
 @blacklist_bp.route('/<int:blacklist_id>', methods=['PUT'])
 @jwt_required()
-@role_required(UserRole.ADMIN)
+@role_required(UserRole.STAFF, UserRole.ADMIN)
 def update_blacklist(blacklist_id):
     """
     更新黑名单记录
@@ -216,7 +216,7 @@ def update_blacklist(blacklist_id):
 
 @blacklist_bp.route('/<int:blacklist_id>', methods=['DELETE'])
 @jwt_required()
-@role_required(UserRole.ADMIN)
+@role_required(UserRole.STAFF, UserRole.ADMIN)
 def remove_from_blacklist(blacklist_id):
     """
     从黑名单中移除用户（设置为非激活状态）

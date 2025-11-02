@@ -208,12 +208,17 @@ function Dashboard() {
             <>
               <Col>
                 <Button
-                  type="primary"
-                  icon={<TeamOutlined />}
+                  type={stats.pending > 0 ? "primary" : "default"}
+                  danger={stats.pending > 0}
+                  icon={stats.pending > 0 ? <ClockCircleOutlined /> : <TeamOutlined />}
                   size="large"
-                  onClick={() => navigate('/dashboard/admin/reservations')}
+                  onClick={() => navigate(
+                    stats.pending > 0 
+                      ? '/dashboard/admin/reservations?status=pending'  // 有待处理时跳转到待审批筛选
+                      : '/dashboard/admin/reservations'                  // 没有待处理时显示所有
+                  )}
                 >
-                  预约管理
+                  {stats.pending > 0 ? `待处理 (${stats.pending})` : '预约管理'}
                 </Button>
               </Col>
               <Col>
@@ -234,19 +239,6 @@ function Dashboard() {
                   浏览地点
                 </Button>
               </Col>
-              {stats.pending > 0 && (
-                <Col>
-                  <Button
-                    type="primary"
-                    danger
-                    icon={<ClockCircleOutlined />}
-                    size="large"
-                    onClick={() => navigate('/dashboard/admin/reservations')}
-                  >
-                    待处理 ({stats.pending})
-                  </Button>
-                </Col>
-              )}
             </>
           )}
 
@@ -255,12 +247,17 @@ function Dashboard() {
             <>
               <Col>
                 <Button
-                  type="primary"
-                  icon={<TeamOutlined />}
+                  type={stats.pending > 0 ? "primary" : "default"}
+                  danger={stats.pending > 0}
+                  icon={stats.pending > 0 ? <ClockCircleOutlined /> : <TeamOutlined />}
                   size="large"
-                  onClick={() => navigate('/dashboard/admin/reservations')}
+                  onClick={() => navigate(
+                    stats.pending > 0 
+                      ? '/dashboard/admin/reservations?status=pending'  // 有待处理时跳转到待审批筛选
+                      : '/dashboard/admin/reservations'                  // 没有待处理时显示所有
+                  )}
                 >
-                  预约管理
+                  {stats.pending > 0 ? `待处理 (${stats.pending})` : '预约管理'}
                 </Button>
               </Col>
               <Col>
@@ -281,19 +278,6 @@ function Dashboard() {
                   地点管理
                 </Button>
               </Col>
-              {stats.pending > 0 && (
-                <Col>
-                  <Button
-                    type="primary"
-                    danger
-                    icon={<ClockCircleOutlined />}
-                    size="large"
-                    onClick={() => navigate('/dashboard/admin/reservations')}
-                  >
-                    待处理 ({stats.pending})
-                  </Button>
-                </Col>
-              )}
             </>
           )}
         </Row>

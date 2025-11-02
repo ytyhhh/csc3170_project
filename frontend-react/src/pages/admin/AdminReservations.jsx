@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Card, Table, Tag, Button, Space, Modal, Input, message, Select, DatePicker } from 'antd'
 import { CheckOutlined, CloseOutlined, EyeOutlined, FilterOutlined, UserDeleteOutlined } from '@ant-design/icons'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { adminAPI, blacklistAPI } from '../../services/api'
 import dayjs from 'dayjs'
 
@@ -9,6 +10,18 @@ const { Option } = Select
 const { RangePicker } = DatePicker
 
 function AdminReservations() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  
+  // 从URL读取初始筛选状态
+  const getInitialFilter = () => {
+    const searchParams = new URLSearchParams(location.search)
+    const status = searchParams.get('status')
+    return (status && ['all', 'pending', 'approved', 'denied', 'completed'].includes(status)) 
+      ? status 
+      : 'all'
+  }
+  
   const [loading, setLoading] = useState(false)
   const [reservations, setReservations] = useState([])
   const [detailModalVisible, setDetailModalVisible] = useState(false)
@@ -17,12 +30,27 @@ function AdminReservations() {
   const [blacklistModalVisible, setBlacklistModalVisible] = useState(false)
   const [selectedReservation, setSelectedReservation] = useState(null)
   const [adminComment, setAdminComment] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState(getInitialFilter())
   const [blacklistReason, setBlacklistReason] = useState('')
   const [banUntil, setBanUntil] = useState(null)
 
+  // 监听URL变化，更新筛选状态
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search)
+    const status = searchParams.get('status')
+    const newFilter = (status && ['all', 'pending', 'approved', 'denied', 'completed'].includes(status)) 
+      ? status 
+      : 'all'
+    if (newFilter !== statusFilter) {
+      setStatusFilter(newFilter)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search])
+
+  // 监听筛选条件变化，重新获取数据
   useEffect(() => {
     fetchReservations()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter])
 
   const fetchReservations = async () => {
@@ -228,7 +256,21 @@ function AdminReservations() {
           <Space>
             <Select
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => {
+                setStatusFilter(value)
+                // 更新URL参数
+                const searchParams = new URLSearchParams(location.search)
+                if (value === 'all') {
+                  searchParams.delete('status')
+                } else {
+                  searchParams.set('status', value)
+                }
+                const newSearch = searchParams.toString()
+                navigate({
+                  pathname: location.pathname,
+                  search: newSearch ? `?${newSearch}` : ''
+                }, { replace: true })
+              }}
               style={{ width: 120 }}
             >
               <Option value="all">全部</Option>
