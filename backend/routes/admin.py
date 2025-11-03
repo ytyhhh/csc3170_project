@@ -54,6 +54,63 @@ def auto_reject_expired_reservations():
         return 0
 
 
+def auto_process_expired_approved_reservations():
+    """
+    自动处理过期的已批准预约
+    - 如果已签到但未签退：保持approved状态
+    - 如果未签到：标记为completed，备注"访客未到"
+    返回处理的预约数量
+    """
+    try:
+        from models import CheckIn
+        
+        # 获取当前日期
+        current_date = datetime.now().date()
+        
+        # 查询所有已批准的预约
+        approved_reservations = Reservation.query.filter_by(status='approved').all()
+        
+        processed_count = 0
+        for reservation in approved_reservations:
+            # 只处理访问日期已过的预约
+            if reservation.visit_date < current_date:
+                # 查找对应的签到记录
+                checkin = CheckIn.query.filter_by(reservation_id=reservation.reservation_id).first()
+                
+                if checkin:
+                    if checkin.status == 'not_arrived':
+                        # 访客未到，标记为已完成（未到）
+                        reservation.status = 'completed'
+                        reservation.updated_at = datetime.now()
+                        checkin.notes = f'访客未到，预约日期：{reservation.visit_date}'
+                        processed_count += 1
+                    elif checkin.status == 'checked_in':
+                        # 已签到但未签退，强制签退
+                        checkin.status = 'checked_out'
+                        checkin.checkout_time = datetime.now()
+                        checkin.notes = f'系统自动签退：超过访问日期'
+                        reservation.status = 'completed'
+                        reservation.updated_at = datetime.now()
+                        processed_count += 1
+                    # 如果已经是checked_out状态，预约状态应该已经是completed，不需要处理
+                else:
+                    # 没有签到记录（异常情况），直接标记为completed
+                    reservation.status = 'completed'
+                    reservation.updated_at = datetime.now()
+                    processed_count += 1
+        
+        if processed_count > 0:
+            db.session.commit()
+            print(f"自动处理了 {processed_count} 个过期的已批准预约")
+        
+        return processed_count
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"自动处理过期已批准预约失败: {str(e)}")
+        return 0
+
+
 @admin_bp.route('/reservations/pending', methods=['GET'])
 @jwt_required()
 @role_required(UserRole.STAFF, UserRole.ADMIN)
@@ -66,6 +123,8 @@ def get_pending_reservations():
     try:
         # 先自动拒绝所有过期的待审批预约
         auto_reject_expired_reservations()
+        # 自动处理过期的已批准预约
+        auto_process_expired_approved_reservations()
         
         # 获取查询参数
         page = int(request.args.get('page', 1))
@@ -253,6 +312,8 @@ def get_all_reservations():
     try:
         # 先自动拒绝所有过期的待审批预约
         auto_reject_expired_reservations()
+        # 自动处理过期的已批准预约
+        auto_process_expired_approved_reservations()
         
         # 获取查询参数
         status = request.args.get('status', 'all')
