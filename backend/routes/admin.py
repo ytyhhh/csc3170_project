@@ -11,6 +11,49 @@ from datetime import datetime
 admin_bp = Blueprint('admin', __name__)
 
 
+def auto_reject_expired_reservations():
+    """
+    自动拒绝所有过期的待审批预约
+    返回被拒绝的预约数量
+    """
+    try:
+        # 获取当前日期和时间
+        now = datetime.now()
+        current_date = now.date()
+        current_time = now.time()
+        
+        # 查询所有待审批的预约
+        pending_reservations = Reservation.query.filter_by(status='pending').all()
+        
+        rejected_count = 0
+        for reservation in pending_reservations:
+            # 检查预约日期是否已过
+            if reservation.visit_date < current_date:
+                # 日期已过，直接拒绝
+                reservation.status = 'denied'
+                reservation.review_time = datetime.now()
+                reservation.review_comment = '系统自动拒绝：预约时间已过期'
+                rejected_count += 1
+            elif reservation.visit_date == current_date and reservation.visit_time_end:
+                # 如果是今天，检查结束时间是否已过
+                if reservation.visit_time_end < current_time:
+                    reservation.status = 'denied'
+                    reservation.review_time = datetime.now()
+                    reservation.review_comment = '系统自动拒绝：预约时间已过期'
+                    rejected_count += 1
+        
+        if rejected_count > 0:
+            db.session.commit()
+            print(f"自动拒绝了 {rejected_count} 个过期预约")
+        
+        return rejected_count
+        
+    except Exception as e:
+        db.session.rollback()
+        print(f"自动拒绝过期预约失败: {str(e)}")
+        return 0
+
+
 @admin_bp.route('/reservations/pending', methods=['GET'])
 @jwt_required()
 @role_required(UserRole.STAFF, UserRole.ADMIN)
@@ -21,6 +64,9 @@ def get_pending_reservations():
     GET /api/v1/admin/reservations/pending?page=1&limit=20
     """
     try:
+        # 先自动拒绝所有过期的待审批预约
+        auto_reject_expired_reservations()
+        
         # 获取查询参数
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 20))
@@ -86,6 +132,32 @@ def approve_reservation(reservation_id):
                 message='只能审批待审批状态的预约',
                 code=400,
                 error_code='RES_007'
+            )
+        
+        # 检查预约时间是否已过期
+        now = datetime.now()
+        current_date = now.date()
+        current_time = now.time()
+        
+        is_expired = False
+        if reservation.visit_date < current_date:
+            is_expired = True
+        elif reservation.visit_date == current_date and reservation.visit_time_end:
+            if reservation.visit_time_end < current_time:
+                is_expired = True
+        
+        if is_expired:
+            # 自动拒绝过期预约
+            reservation.status = 'denied'
+            reservation.reviewer_id = user.user_id
+            reservation.review_time = datetime.now()
+            reservation.review_comment = '系统自动拒绝：预约时间已过期'
+            db.session.commit()
+            
+            return error_response(
+                message='无法批准已过期的预约，系统已自动拒绝',
+                code=400,
+                error_code='RES_008'
             )
         
         data = request.get_json() or {}
@@ -179,6 +251,9 @@ def get_all_reservations():
     GET /api/v1/admin/reservations?status=all&date_from=2025-11-01&date_to=2025-11-30&page=1&limit=20
     """
     try:
+        # 先自动拒绝所有过期的待审批预约
+        auto_reject_expired_reservations()
+        
         # 获取查询参数
         status = request.args.get('status', 'all')
         date_from = request.args.get('date_from')
