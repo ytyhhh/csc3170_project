@@ -23,7 +23,7 @@ CUHK(SZ) 访客管理系统是一个为香港中文大学（深圳）设计的�
 - ✅ **访客端**: 在线预约、查看状态、接收通知、扫码签到
 - ✅ **管理员端**: 审批预约、查看统计、地点管理、黑名单管理
 - ✅ **智能自动化**: 过期预约自动处理、签到状态联动、数据自动清理
-- ✅ **实时通知**: WebSocket推送审批结果和提醒
+- ✅ **实时通知系统**: 多角色通知推送、已读/未读管理、实时badge提醒
 - ✅ **数据分析**: 访客流量统计、地点使用率分析、趋势预测
 
 ---
@@ -233,6 +233,134 @@ if visit_date < today:
 - ✅ `POST /api/v1/admin/reservations/{id}/approve` - 批准预约
 
 **无需配置，开箱即用！** 系统会在管理员操作时自动清理过期数据。
+
+---
+
+## 📬 实时通知系统 ✨ NEW!
+
+### 功能概述
+
+完整的多角色通知推送系统，实现预约流程中的实时信息同步和提醒功能。
+
+#### 1. 通知推送规则
+
+| 事件 | 接收者 | 通知类型 | 示例内容 |
+|-----|-------|---------|---------|
+| 访客创建预约 | 所有Admin + Staff | 📋 新预约申请 | 访客 liu_parent 提交了新的预约申请<br>访问日期：2025-11-05<br>访问时间：10:00:00 - 12:00:00<br>地点：诚明楼报告厅<br>访客人数：1 |
+| 管理员批准预约 | 申请人(Visitor) | ✅ 预约已批准 | 您的预约已通过审批！<br>访问日期：2025-11-04<br>地点：道远楼会议室A<br>审批意见：审批通过 |
+| 管理员拒绝预约 | 申请人(Visitor) | ❌ 预约已拒绝 | 很抱歉，您的预约未通过审批。<br>拒绝原因：该时段已满 |
+
+#### 2. 通知中心功能
+
+**核心特性**：
+- ✅ **分页展示**：每页10条，支持翻页查看历史
+- ✅ **状态管理**：已读/未读状态切换
+- ✅ **相对时间**：显示"刚刚"、"3分钟前"、"1小时前"等
+- ✅ **历史保留**：已读通知永久保存，不会消失
+- ✅ **一键已读**：支持单条标记和全部标记
+
+**UI/UX设计**：
+
+| 通知状态 | 背景色 | 边框 | 透明度 | 文字颜色 | 标识 |
+|---------|-------|------|--------|---------|------|
+| 未读 | 浅蓝色 (#f0f5ff) | 蓝色 (#d6e4ff) | 100% | 黑色 | 🔵 进行中徽章 |
+| 已读 | 浅灰色 (#fafafa) | 灰色 (#e8e8e8) | 70% | 灰色 (#999) | ✅ 已读标签 |
+
+#### 3. 铃铛Badge提醒
+
+**实时未读数量显示**：
+- 🔔 **动态更新**：登录后立即获取未读数量
+- 🔄 **自动刷新**：每30秒自动更新一次
+- ↩️ **页面返回刷新**：从通知中心返回时刷新
+- 🎯 **准确计数**：精确显示未读通知数量
+
+```javascript
+// 前端实现示例
+const [unreadCount, setUnreadCount] = useState(0)
+
+useEffect(() => {
+  fetchUnreadCount()
+  const interval = setInterval(fetchUnreadCount, 30000)
+  return () => clearInterval(interval)
+}, [])
+```
+
+#### 4. 技术实现
+
+**后端通知工具模块** (`backend/utils/notifications.py`)：
+
+```python
+def create_notification(user_id, title, message, notification_type, reservation_id=None):
+    """创建通知的核心函数"""
+    notification = Notification(
+        user_id=user_id,
+        title=title,
+        message=message,
+        notification_type=notification_type,
+        reservation_id=reservation_id,
+        created_at=datetime.now()  # 使用本地时间
+    )
+    db.session.add(notification)
+    db.session.commit()
+
+def notify_staff_new_reservation(reservation):
+    """通知所有管理员和员工有新预约"""
+    staff = User.query.filter(User.role.in_(['admin', 'staff'])).all()
+    for user in staff:
+        create_notification(
+            user_id=user.user_id,
+            title="新预约申请 📋",
+            message=f"访客 {reservation.visitor.username} 提交了新的预约申请..."
+        )
+```
+
+**集成到业务流程**：
+
+| 文件 | 函数 | 触发时机 |
+|-----|------|---------|
+| `routes/reservations.py` | `create_reservation()` | 访客创建预约后 |
+| `routes/admin.py` | `approve_reservation()` | 管理员批准预约后 |
+| `routes/admin.py` | `deny_reservation()` | 管理员拒绝预约后 |
+
+#### 5. 时区修复 🐛
+
+**问题**：之前使用 `datetime.utcnow()` 导致时间显示"8小时前"
+
+**修复**：全局替换为 `datetime.now()`（本地时间）
+
+修复范围：
+- ✅ `utils/notifications.py` - 通知创建时间
+- ✅ `routes/admin.py` - 审批时间、自动拒绝时间
+- ✅ `routes/blacklist.py` - 封禁时间
+- ✅ `routes/checkin.py` - 签到/签退时间
+
+#### 6. 通知类型分类
+
+| 类型 | 标识符 | 用途 | 图标 |
+|-----|-------|------|------|
+| 预约状态 | `reservation_status` | 预约审批结果、状态变更 | 📋 🔔 |
+| 系统通知 | `system` | 系统公告、维护提醒 | 🔔 |
+| 提醒通知 | `reminder` | 访问提醒、到期提醒 | ⏰ |
+
+#### 7. 数据库字段
+
+**Notifications表新增字段**：
+- `title` VARCHAR(255) - 通知标题
+- `notification_type` VARCHAR(50) - 通知类型（替代旧的`type`字段）
+
+**迁移脚本**：
+```sql
+ALTER TABLE Notifications ADD COLUMN title VARCHAR(255) DEFAULT '系统通知';
+ALTER TABLE Notifications ADD COLUMN notification_type VARCHAR(50) DEFAULT 'system';
+```
+
+#### 8. API接口
+
+| 端点 | 方法 | 功能 |
+|-----|------|------|
+| `/api/v1/notifications` | GET | 获取通知列表（支持分页） |
+| `/api/v1/notifications/{id}/read` | PUT | 标记单条通知为已读 |
+| `/api/v1/notifications/read-all` | PUT | 标记所有通知为已读 |
 
 ---
 
@@ -842,7 +970,7 @@ npm run dev              # 启动开发服务器（端口3000）
   - [x] 永久/临时封禁支持
   - [x] 黑名单拦截功能（已测试 ✅）
 
-- [x] **智能预约过期处理** 🔥 NEW!
+- [x] **智能预约过期处理** 🔥
   - [x] 自动拒绝过期的待审批预约
   - [x] 自动处理过期的已批准预约
   - [x] 结合签到状态智能判断
@@ -850,6 +978,31 @@ npm run dev              # 启动开发服务器（端口3000）
     - 已签到未签退：强制签退并完成
   - [x] 系统自动清理过期预约
   - [x] 准确的统计数据（区分到访/未到）
+
+- [x] **实时通知系统** ✨ NEW!
+  - [x] 多角色通知推送
+    - 访客创建预约 → 通知所有管理员和员工
+    - 预约批准 → 通知申请访客
+    - 预约拒绝 → 通知申请访客
+  - [x] 通知中心功能
+    - 通知列表展示（分页）
+    - 已读/未读状态管理
+    - 相对时间显示（如"3分钟前"）
+    - 已读通知保留历史
+  - [x] UI/UX优化
+    - 铃铛badge实时显示未读数量
+    - 未读通知醒目蓝色背景
+    - 已读通知低调灰色背景（70%透明度）
+    - 自动30秒刷新未读数量
+  - [x] 本地时区支持
+    - 修复UTC时区问题
+    - 显示准确的本地时间
+  - [x] 通知类型分类
+    - 📋 新预约申请（reservation_status）
+    - ✅ 预约已批准（reservation_status）
+    - ❌ 预约已拒绝（reservation_status）
+    - 🔔 系统通知（system）
+    - ⏰ 提醒通知（reminder）
 
 - [x] **用户界面**
   - [x] 响应式设计
@@ -876,15 +1029,6 @@ npm run dev              # 启动开发服务器（端口3000）
   - [ ] 签出功能
   - 💡 **优先级**: 高
   - 📅 **预计完成**: 2天
-
-- [ ] **实时通知系统** (WebSocket)
-  - [ ] WebSocket 服务端
-  - [ ] 前端实时连接
-  - [ ] 审批结果推送
-  - [ ] 访问提醒通知
-  - [ ] 通知中心完善
-  - 💡 **优先级**: 中
-  - 📅 **预计完成**: 3天
 
 ### 📅 计划中功能 (Planned)
 
@@ -975,7 +1119,23 @@ npm run dev              # 启动开发服务器（端口3000）
 
 ## 📝 版本更新日志
 
-### v2.1 (2025-11-03) 🔥 NEW!
+### v2.2 (2025-11-03) ✨ NEW!
+- ✨ **新增**: 完整的实时通知系统
+  - 多角色通知推送（访客/管理员/员工）
+  - 通知中心完整UI（已读/未读状态管理）
+  - 铃铛badge实时未读数量显示
+  - 通知类型分类（新预约/批准/拒绝/系统/提醒）
+  - 相对时间显示（如"3分钟前"）
+  - 已读通知保留历史记录
+- 🐛 **修复**: UTC时区问题（改用本地时间）
+- 🎨 **优化**: 通知中心UI/UX设计
+  - 未读通知蓝色醒目背景
+  - 已读通知灰色低调背景（70%透明度）
+  - 自动30秒刷新未读数量
+- 📋 **新增**: 通知工具函数模块（`utils/notifications.py`）
+- 🔄 **集成**: 预约审批流程自动触发通知
+
+### v2.1 (2025-11-03) 🔥
 - ✨ **新增**: 智能预约过期处理功能
   - 自动拒绝过期的待审批预约
   - 自动完成过期的已批准预约（结合签到状态）
@@ -1000,6 +1160,6 @@ npm run dev              # 启动开发服务器（端口3000）
 ---
 
 **项目状态**: ✅ 已完成并通过测试  
-**当前版本**: 2.1  
+**当前版本**: 2.2  
 **最后更新**: 2025-11-03
 
