@@ -103,10 +103,12 @@ function Notifications() {
             renderItem={(item) => (
               <List.Item
                 style={{
-                  background: item.is_read ? 'transparent' : '#f0f5ff',
+                  background: item.is_read ? '#fafafa' : '#f0f5ff',
                   padding: '16px',
                   borderRadius: '8px',
                   marginBottom: '8px',
+                  opacity: item.is_read ? 0.7 : 1,
+                  border: item.is_read ? '1px solid #e8e8e8' : '1px solid #d6e4ff',
                 }}
                 actions={[
                   !item.is_read && (
@@ -124,13 +126,18 @@ function Notifications() {
                   avatar={getNotificationIcon(item.notification_type)}
                   title={
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {item.title}
+                      <span style={{ color: item.is_read ? '#999' : '#000' }}>
+                        {item.title}
+                      </span>
                       {!item.is_read && <Badge status="processing" />}
+                      {item.is_read && <Tag color="default" style={{ fontSize: '10px' }}>已读</Tag>}
                     </div>
                   }
                   description={
                     <div>
-                      <p style={{ marginBottom: '8px' }}>{item.message}</p>
+                      <p style={{ marginBottom: '8px', color: item.is_read ? '#999' : '#000' }}>
+                        {item.message}
+                      </p>
                       <span style={{ color: '#999', fontSize: '12px' }}>
                         {dayjs(item.created_at).fromNow()}
                       </span>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { Layout, Menu, Avatar, Dropdown, Badge, message } from 'antd'
 import {
@@ -14,15 +14,46 @@ import {
   UserDeleteOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '../store/authStore'
+import { notificationsAPI } from '../services/api'
 import './DashboardLayout.css'
 
 const { Header, Sider, Content } = Layout
 
 function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
   const navigate = useNavigate()
   const location = useLocation()
   const { user, logout } = useAuthStore()
+
+  // 获取未读通知数量
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await notificationsAPI.getNotifications()
+      const data = Array.isArray(response.data) ? response.data : (response.data?.items || [])
+      const unread = data.filter(n => !n.is_read).length
+      setUnreadCount(unread)
+    } catch (error) {
+      // 静默失败，不显示错误信息
+      console.error('获取未读通知数量失败:', error)
+    }
+  }
+
+  useEffect(() => {
+    if (user) {
+      fetchUnreadCount()
+      // 每30秒自动刷新一次未读数量
+      const interval = setInterval(fetchUnreadCount, 30000)
+      return () => clearInterval(interval)
+    }
+  }, [user])
+
+  // 监听路径变化，如果从通知中心返回则刷新未读数量
+  useEffect(() => {
+    if (user && location.pathname !== '/dashboard/notifications') {
+      fetchUnreadCount()
+    }
+  }, [location.pathname, user])
 
   const handleLogout = () => {
     logout()
@@ -145,7 +176,7 @@ function DashboardLayout() {
             香港中文大学（深圳）访客管理系统
           </div>
           <div className="header-right">
-            <Badge count={5} size="small">
+            <Badge count={unreadCount} size="small">
               <BellOutlined
                 style={{ fontSize: '20px', cursor: 'pointer' }}
                 onClick={() => navigate('/dashboard/notifications')}

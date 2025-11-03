@@ -175,8 +175,9 @@ class Notification(db.Model):
     notification_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     user_id = db.Column(db.Integer, db.ForeignKey('Users.user_id'), nullable=False)
     reservation_id = db.Column(db.Integer, db.ForeignKey('Reservations.reservation_id'))
+    title = db.Column(db.String(255), nullable=False, default='系统通知')
     message = db.Column(db.Text, nullable=False)
-    type = db.Column(db.Enum(NotificationType), nullable=False)
+    notification_type = db.Column(db.String(50), nullable=False, default='system')  # reservation_status, system, reminder
     is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
@@ -186,8 +187,9 @@ class Notification(db.Model):
             'notification_id': self.notification_id,
             'user_id': self.user_id,
             'reservation_id': self.reservation_id,
+            'title': self.title,
             'message': self.message,
-            'type': self.type.value,
+            'notification_type': self.notification_type,
             'is_read': self.is_read,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }

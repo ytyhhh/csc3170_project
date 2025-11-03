@@ -6,6 +6,7 @@ from flask_jwt_extended import jwt_required
 from models import db, Reservation, UserRole, Location
 from utils.response import success_response, error_response, paginated_response
 from utils.auth import get_current_user, role_required
+from utils.notifications import create_approval_notification, create_denial_notification
 from datetime import datetime
 
 admin_bp = Blueprint('admin', __name__)
@@ -209,7 +210,7 @@ def approve_reservation(reservation_id):
             # 自动拒绝过期预约
             reservation.status = 'denied'
             reservation.reviewer_id = user.user_id
-            reservation.review_time = datetime.now()
+            reservation.review_time = datetime.now()  # 使用本地时间
             reservation.review_comment = '系统自动拒绝：预约时间已过期'
             db.session.commit()
             
@@ -225,10 +226,16 @@ def approve_reservation(reservation_id):
         # 更新预约状态
         reservation.status = 'approved'
         reservation.reviewer_id = user.user_id
-        reservation.review_time = datetime.utcnow()
+        reservation.review_time = datetime.now()  # 使用本地时间
         reservation.review_comment = comment
         
         db.session.commit()
+        
+        # 发送通知给访客
+        try:
+            create_approval_notification(reservation)
+        except Exception as e:
+            print(f"发送审批通知失败: {str(e)}")
         
         return success_response(
             message='预约已批准',
@@ -282,10 +289,16 @@ def deny_reservation(reservation_id):
         # 更新预约状态
         reservation.status = 'denied'
         reservation.reviewer_id = user.user_id
-        reservation.review_time = datetime.utcnow()
+        reservation.review_time = datetime.now()  # 使用本地时间
         reservation.review_comment = reason
         
         db.session.commit()
+        
+        # 发送通知给访客
+        try:
+            create_denial_notification(reservation)
+        except Exception as e:
+            print(f"发送拒绝通知失败: {str(e)}")
         
         return success_response(
             message='预约已拒绝',

@@ -69,7 +69,7 @@ def checkin():
         
         # 执行签到
         checkin_record.status = 'checked_in'
-        checkin_record.checkin_time = datetime.utcnow()
+        checkin_record.checkin_time = datetime.now()  # 使用本地时间
         
         db.session.commit()
         
@@ -124,7 +124,7 @@ def checkout():
         
         # 执行签出
         checkin_record.status = 'checked_out'
-        checkin_record.checkout_time = datetime.utcnow()
+        checkin_record.checkout_time = datetime.now()  # 使用本地时间
         
         # 更新预约状态为completed
         reservation = checkin_record.reservation

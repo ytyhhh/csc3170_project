@@ -6,6 +6,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from models import db, Reservation, Location, User, CheckIn, Blacklist
 from utils.response import success_response, error_response, paginated_response
 from utils.auth import get_current_user
+from utils.notifications import notify_staff_new_reservation
 from pydantic import BaseModel, validator
 from datetime import datetime, date, time
 
@@ -150,6 +151,12 @@ def create_reservation():
         )
         db.session.add(checkin)
         db.session.commit()
+        
+        # 通知所有管理员和员工有新预约申请
+        try:
+            notify_staff_new_reservation(reservation)
+        except Exception as e:
+            print(f"发送新预约通知失败: {str(e)}")
         
         result = reservation.to_dict(include_relations=True)
         result['qr_code'] = qr_code

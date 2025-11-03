@@ -137,7 +137,7 @@ def add_to_blacklist():
         if existing:
             existing.reason = req.reason
             existing.banned_by = user.user_id
-            existing.banned_at = datetime.utcnow()
+            existing.banned_at = datetime.now()  # 使用本地时间
             existing.ban_until = datetime.fromisoformat(req.ban_until) if req.ban_until else None
             existing.is_active = True
             blacklist_item = existing
@@ -268,7 +268,7 @@ def check_blacklist_status(user_id):
             )
         
         # 检查是否已过期
-        if blacklist_item.ban_until and blacklist_item.ban_until < datetime.utcnow():
+        if blacklist_item.ban_until and blacklist_item.ban_until < datetime.now():  # 使用本地时间比较
             # 自动解除封禁
             blacklist_item.is_active = False
             db.session.commit()
