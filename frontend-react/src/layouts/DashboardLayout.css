@@ -86,5 +86,9 @@
   background: white;
   border-radius: 12px;
   min-height: 280px;
+  height: calc(100vh - 64px - 48px); /* 减去header和margin */
+  overflow: hidden; /* 禁止整页滚动 */
+  display: flex;
+  flex-direction: column;
 }
 

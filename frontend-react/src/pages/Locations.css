@@ -1,9 +1,93 @@
-.location-card {
+/* 地点列表页面容器 */
+.locations-page {
   height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 地点列表容器 */
+.locations-container {
+  height: 100%; /* 使用父容器的全部高度 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 固定的搜索和筛选区域 */
+.locations-filters {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  background: white;
+  z-index: 10;
+}
+
+/* 可滚动的地点列表区域 */
+.locations-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+/* 自定义滚动条样式 */
+.locations-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.locations-content::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.locations-content::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.locations-content::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* 确保所有地点卡片高度一致 */
+.locations-content .ant-col {
+  margin-bottom: 16px;
+}
+
+.location-card {
+  min-height: 340px; /* 最小高度 */
+  height: auto; /* 自适应内容高度 */
+  display: flex;
+  flex-direction: column;
+}
+
+.location-card .ant-card-body {
+  padding: 16px !important;
+  min-height: 120px; /* 确保足够空间显示信息 */
+}
+
+.location-card .ant-card-meta-title {
+  margin-bottom: 12px !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+}
+
+.location-card .ant-card-meta-description {
+  line-height: 1.8 !important;
+}
+
+.location-card .ant-card-actions {
+  border-top: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.location-card .ant-card-actions > li {
+  margin: 8px 0 !important;
 }
 
 .location-image {
-  height: 180px;
+  height: 150px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   position: relative;
   display: flex;
@@ -24,23 +108,23 @@
 }
 
 .location-details {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .location-info {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 6px;
   color: #666;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .location-description {
-  margin-top: 12px;
+  margin-top: 8px;
   color: #999;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -50,5 +134,37 @@
 
 .location-card .ant-card-actions {
   background: #fafafa;
+}
+
+/* 响应式设计 - 根据屏幕尺寸调整 */
+@media (max-width: 1600px) {
+  .location-card {
+    min-height: 360px;
+  }
+  .location-image {
+    height: 140px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .location-card {
+    min-height: 380px;
+  }
+  .location-info {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .location-card {
+    min-height: auto;
+    height: auto;
+  }
+  .location-image {
+    height: 180px;
+  }
+  .location-card .ant-card-body {
+    padding: 12px !important;
+  }
 }
 

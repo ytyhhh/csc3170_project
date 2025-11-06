@@ -62,6 +62,12 @@ function Locations() {
       )
     }
 
+    // 排序：可用的地点排在前面，不可用的排在后面
+    filtered.sort((a, b) => {
+      if (a.is_available === b.is_available) return 0
+      return a.is_available ? -1 : 1
+    })
+
     setFilteredLocations(filtered)
   }
 
@@ -129,9 +135,10 @@ function Locations() {
 
   return (
     <div className="locations-page slide-up">
-      <Card className="custom-card" style={{ marginBottom: '24px' }}>
-        <Row gutter={16} align="middle">
-          <Col flex="auto">
+      <div className="locations-container">
+        {/* 固定的搜索区域 */}
+        <div className="locations-filters">
+          <Card className="custom-card">
             <Search
               placeholder="搜索地点名称或描述..."
               size="large"
@@ -139,39 +146,30 @@ function Locations() {
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
             />
-          </Col>
-          <Col>
-            <Select
-              size="large"
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              style={{ width: 150 }}
-            >
-              <Option value="all">全部类别</Option>
-              {categories.map(category => (
-                <Option key={category} value={category}>
-                  {category}
-                </Option>
-              ))}
-            </Select>
-          </Col>
-        </Row>
-      </Card>
+          </Card>
+        </div>
 
-      {filteredLocations.length === 0 ? (
-        <Card className="custom-card">
-          <Empty description="没有找到匹配的地点" />
-        </Card>
-      ) : (
-        <Row gutter={[16, 16]}>
-          {filteredLocations.map(location => (
+        {/* 可滚动的地点列表区域 */}
+        <div className="locations-content">
+          {filteredLocations.length === 0 ? (
+            <Card className="custom-card">
+              <Empty description="没有找到匹配的地点" />
+            </Card>
+          ) : (
+            <Row gutter={[16, 16]}>
+              {filteredLocations.map(location => (
             <Col xs={24} sm={12} lg={8} key={location.location_id}>
               <Card
                 className="location-card custom-card"
                 hoverable
                 cover={
-                  <div className="location-image">
-                    <div className="location-category">{location.category}</div>
+                  <div className="location-image" style={{
+                    backgroundImage: `url(/${location.location_name}.jpeg), url(/${location.location_name}.jpg)`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    height: '200px',
+                    backgroundColor: '#f0f0f0'
+                  }}>
                   </div>
                 }
                 actions={
@@ -200,9 +198,11 @@ function Locations() {
               >
                 <Card.Meta
                   title={
-                    <div>
-                      <EnvironmentOutlined style={{ marginRight: '8px' }} />
-                      {location.location_name}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span>
+                        <EnvironmentOutlined style={{ marginRight: '8px' }} />
+                        {location.location_name}
+                      </span>
                       {getStatusTag(location.is_available)}
                     </div>
                   }
@@ -214,19 +214,16 @@ function Locations() {
                       <div className="location-info">
                         <TeamOutlined /> 容量: {location.capacity} 人
                       </div>
-                      {location.description && (
-                        <p className="location-description">
-                          {location.description}
-                        </p>
-                      )}
                     </div>
                   }
                 />
               </Card>
             </Col>
-          ))}
-        </Row>
-      )}
+              ))}
+            </Row>
+          )}
+        </div>
+      </div>
 
       {/* 编辑地点模态框 */}
       <Modal
