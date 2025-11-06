@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Card, Form, Select, DatePicker, TimePicker, InputNumber, Input, Button, message, Row, Col, Space } from 'antd'
 import { CalendarOutlined } from '@ant-design/icons'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { reservationsAPI, locationsAPI } from '../services/api'
 import dayjs from 'dayjs'
 
@@ -14,10 +14,23 @@ function CreateReservation() {
   const [locations, setLocations] = useState([])
   const [selectedLocation, setSelectedLocation] = useState(null)
   const navigate = useNavigate()
+  const location = useLocation()
+  const preselectedLocationId = location.state?.locationId
 
   useEffect(() => {
     fetchLocations()
   }, [])
+
+  // 当地点列表加载完成且有预选地点时，自动选中
+  useEffect(() => {
+    if (preselectedLocationId && locations.length > 0) {
+      const location = locations.find(l => l.location_id === preselectedLocationId)
+      if (location) {
+        form.setFieldsValue({ location_id: preselectedLocationId })
+        setSelectedLocation(location)
+      }
+    }
+  }, [locations, preselectedLocationId, form])
 
   const fetchLocations = async () => {
     try {
@@ -96,7 +109,7 @@ function CreateReservation() {
             >
               {locations.map(location => (
                 <Option key={location.location_id} value={location.location_id}>
-                  {location.location_name} - {location.category}
+                  {location.location_name}
                 </Option>
               ))}
             </Select>
@@ -111,7 +124,7 @@ function CreateReservation() {
             }}>
               <Row gutter={16}>
                 <Col span={12}>
-                  <p><strong>建筑楼层：</strong>{selectedLocation.building} {selectedLocation.floor || ''}</p>
+                  <p><strong>建筑：</strong>{selectedLocation.building}</p>
                   <p><strong>容量：</strong>{selectedLocation.capacity} 人</p>
                 </Col>
                 <Col span={12}>
