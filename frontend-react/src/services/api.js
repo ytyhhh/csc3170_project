@@ -96,8 +96,8 @@ export const adminAPI = {
 
 // Check-in API
 export const checkinAPI = {
+  getAvailableCheckins: () => api.get('/checkin/available'),
   checkin: (data) => api.post('/checkin', data),
-  checkout: (data) => api.post('/checkin/checkout', data),
 }
 
 // Blacklist API

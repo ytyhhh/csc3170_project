@@ -12,6 +12,7 @@ import {
   TeamOutlined,
   BarChartOutlined,
   UserDeleteOutlined,
+  ScanOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '../store/authStore'
 import { notificationsAPI } from '../services/api'
@@ -97,6 +98,11 @@ function DashboardLayout() {
       label: '创建预约',
     },
     {
+      key: '/dashboard/checkin',
+      icon: <ScanOutlined />,
+      label: '访客签到',
+    },
+    {
       key: '/dashboard/locations',
       icon: <EnvironmentOutlined />,
       label: '地点列表',
@@ -113,6 +119,11 @@ function DashboardLayout() {
       key: '/dashboard',
       icon: <DashboardOutlined />,
       label: '仪表板',
+    },
+    {
+      key: '/dashboard/checkin',
+      icon: <ScanOutlined />,
+      label: '访客签到',
     },
     {
       key: '/dashboard/locations',
