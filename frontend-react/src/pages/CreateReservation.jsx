@@ -70,7 +70,21 @@ function CreateReservation() {
 
   const disabledDate = (current) => {
     // 不能选择过去的日期
-    return current && current < dayjs().startOf('day')
+    if (current && current < dayjs().startOf('day')) {
+      return true
+    }
+    // 只能选择周末（周六或周日）
+    const day = current.day()
+    return day !== 0 && day !== 6  // 0=周日, 6=周六
+  }
+
+  const disabledTime = () => {
+    return {
+      disabledHours: () => {
+        // 只允许 9:00 - 18:00，所以禁用 0-8 和 19-23
+        return [...Array(9).keys()].concat([...Array(6).keys()].map(i => i + 19))
+      }
+    }
   }
 
   return (
@@ -85,6 +99,18 @@ function CreateReservation() {
         className="custom-card"
         style={{ maxWidth: '800px', margin: '0 auto' }}
       >
+        <div style={{
+          padding: '12px',
+          background: '#e6f7ff',
+          border: '1px solid #91d5ff',
+          borderRadius: '8px',
+          marginBottom: '24px'
+        }}>
+          <p style={{ margin: 0, color: '#0050b3' }}>
+            <strong>📌 预约须知：</strong>仅开放公休日（周六、周日）预约，开放时间为 09:00-18:00
+          </p>
+        </div>
+        
         <Form
           form={form}
           layout="vertical"
@@ -128,9 +154,7 @@ function CreateReservation() {
                   <p><strong>容量：</strong>{selectedLocation.capacity} 人</p>
                 </Col>
                 <Col span={12}>
-                  <p><strong>开放时间：</strong>{selectedLocation.opening_time && selectedLocation.closing_time 
-                    ? `${selectedLocation.opening_time} - ${selectedLocation.closing_time}`
-                    : '全天开放'}</p>
+                  <p><strong>开放时间：</strong>公休日 09:00-18:00</p>
                   <p><strong>状态：</strong>
                     <span style={{ color: selectedLocation.is_available ? '#52c41a' : '#999' }}>
                       {selectedLocation.is_available ? '可用' : '不可用'}
@@ -164,12 +188,25 @@ function CreateReservation() {
               <Form.Item
                 name="start_time"
                 label="开始时间"
-                rules={[{ required: true, message: '请选择开始时间' }]}
+                rules={[
+                  { required: true, message: '请选择开始时间' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value) return Promise.resolve()
+                      const hour = value.hour()
+                      if (hour < 9 || hour >= 18) {
+                        return Promise.reject(new Error('开始时间必须在 09:00-18:00 之间'))
+                      }
+                      return Promise.resolve()
+                    }
+                  })
+                ]}
               >
                 <TimePicker
                   style={{ width: '100%' }}
                   size="large"
                   format="HH:mm"
+                  disabledTime={disabledTime}
                 />
               </Form.Item>
             </Col>
@@ -177,12 +214,29 @@ function CreateReservation() {
               <Form.Item
                 name="end_time"
                 label="结束时间"
-                rules={[{ required: true, message: '请选择结束时间' }]}
+                rules={[
+                  { required: true, message: '请选择结束时间' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value) return Promise.resolve()
+                      const hour = value.hour()
+                      if (hour < 9 || hour > 18) {
+                        return Promise.reject(new Error('结束时间必须在 09:00-18:00 之间'))
+                      }
+                      const startTime = getFieldValue('start_time')
+                      if (startTime && value && value.isBefore(startTime)) {
+                        return Promise.reject(new Error('结束时间必须晚于开始时间'))
+                      }
+                      return Promise.resolve()
+                    }
+                  })
+                ]}
               >
                 <TimePicker
                   style={{ width: '100%' }}
                   size="large"
                   format="HH:mm"
+                  disabledTime={disabledTime}
                 />
               </Form.Item>
             </Col>

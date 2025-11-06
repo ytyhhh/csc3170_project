@@ -209,9 +209,7 @@ function Locations() {
                   description={
                     <div className="location-details">
                       <div className="location-info">
-                        <ClockCircleOutlined /> {location.opening_time && location.closing_time 
-                          ? `${location.opening_time} - ${location.closing_time}`
-                          : '全天开放'}
+                        <ClockCircleOutlined /> 公休日 09:00-18:00
                       </div>
                       <div className="location-info">
                         <TeamOutlined /> 容量: {location.capacity} 人

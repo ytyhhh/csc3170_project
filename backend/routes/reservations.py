@@ -26,6 +26,27 @@ class CreateReservationRequest(BaseModel):
     def validate_visit_date(cls, v):
         if v < date.today():
             raise ValueError('预约日期不能是过去的日期')
+        # 只允许周末（周六=5，周日=6）
+        weekday = v.weekday()
+        if weekday not in [5, 6]:  # Monday=0, Sunday=6
+            raise ValueError('只能预约公休日（周六、周日）')
+        return v
+    
+    @validator('visit_time_start')
+    def validate_start_time(cls, v):
+        # 开放时间为 09:00-18:00
+        if v.hour < 9 or v.hour >= 18:
+            raise ValueError('开始时间必须在 09:00-18:00 之间')
+        return v
+    
+    @validator('visit_time_end')
+    def validate_end_time(cls, v, values):
+        # 结束时间不能晚于 18:00
+        if v.hour < 9 or v.hour > 18:
+            raise ValueError('结束时间必须在 09:00-18:00 之间')
+        # 结束时间必须晚于开始时间
+        if 'visit_time_start' in values and v <= values['visit_time_start']:
+            raise ValueError('结束时间必须晚于开始时间')
         return v
     
     @validator('purpose')
