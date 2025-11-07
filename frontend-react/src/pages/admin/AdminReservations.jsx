@@ -4,6 +4,7 @@ import { CheckOutlined, CloseOutlined, EyeOutlined, FilterOutlined, UserDeleteOu
 import { useLocation, useNavigate } from 'react-router-dom'
 import { adminAPI, blacklistAPI } from '../../services/api'
 import dayjs from 'dayjs'
+import './AdminReservations.css'
 
 const { TextArea } = Input
 const { Option } = Select
@@ -248,7 +249,7 @@ function AdminReservations() {
   ]
 
   return (
-    <div className="slide-up">
+    <div className="slide-up page-container admin-reservations-container">
       <Card
         title="预约管理"
         className="custom-card"
@@ -283,18 +284,21 @@ function AdminReservations() {
           </Space>
         }
       >
-        <Table
-          columns={columns}
-          dataSource={reservations}
-          rowKey="reservation_id"
-          loading={loading}
-          scroll={{ x: 1400 }}
-          pagination={{
-            showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
-            defaultPageSize: 20,
-          }}
-        />
+        <div className="admin-reservations-table-container">
+          <Table
+            columns={columns}
+            dataSource={reservations}
+            rowKey="reservation_id"
+            loading={loading}
+            scroll={{ x: 'max-content' }}
+            pagination={{
+              showSizeChanger: true,
+              showTotal: (total) => `共 ${total} 条`,
+              defaultPageSize: 20,
+              responsive: true,
+            }}
+          />
+        </div>
       </Card>
 
       {/* 详情模态框 */}

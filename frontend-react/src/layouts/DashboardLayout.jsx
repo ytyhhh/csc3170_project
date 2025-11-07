@@ -13,6 +13,7 @@ import {
   BarChartOutlined,
   UserDeleteOutlined,
   ScanOutlined,
+  LineChartOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '../store/authStore'
 import { notificationsAPI } from '../services/api'
@@ -26,6 +27,24 @@ function DashboardLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, logout } = useAuthStore()
+
+  // 响应式侧边栏 - 小屏幕自动收起
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 768) {
+        setCollapsed(true)
+      } else if (window.innerWidth >= 1024) {
+        setCollapsed(false)
+      }
+    }
+
+    // 初始化时检查一次
+    handleResize()
+
+    // 监听窗口大小变化
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   // 获取未读通知数量
   const fetchUnreadCount = async () => {
@@ -108,6 +127,11 @@ function DashboardLayout() {
       label: '地点列表',
     },
     {
+      key: '/dashboard/analytics',
+      icon: <LineChartOutlined />,
+      label: '数据分析',
+    },
+    {
       key: '/dashboard/notifications',
       icon: <BellOutlined />,
       label: '通知中心',
@@ -121,14 +145,14 @@ function DashboardLayout() {
       label: '仪表板',
     },
     {
-      key: '/dashboard/checkin',
-      icon: <ScanOutlined />,
-      label: '访客签到',
-    },
-    {
       key: '/dashboard/locations',
       icon: <EnvironmentOutlined />,
       label: '地点列表',
+    },
+    {
+      key: '/dashboard/analytics',
+      icon: <LineChartOutlined />,
+      label: '数据分析',
     },
     {
       key: '/dashboard/notifications',
@@ -149,11 +173,6 @@ function DashboardLayout() {
       label: '预约管理',
     },
     {
-      key: '/dashboard/admin/reports',
-      icon: <BarChartOutlined />,
-      label: '统计报表',
-    },
-    {
       key: '/dashboard/admin/blacklist',
       icon: <UserDeleteOutlined />,
       label: '黑名单管理',
@@ -163,13 +182,15 @@ function DashboardLayout() {
   const menuItems = user?.role === 'visitor' ? visitorMenuItems : adminMenuItems
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout style={{ minHeight: '100vh', width: '100%', height: '100%' }}>
       <Sider
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
         theme="light"
         width={250}
+        breakpoint="lg"
+        collapsedWidth={80}
       >
         <div className="logo">
           <img src="/white-logo-4.png" alt="CUHK-Shenzhen" className="logo-image" />

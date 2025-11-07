@@ -8,6 +8,7 @@ import CreateReservation from './pages/CreateReservation'
 import Locations from './pages/Locations'
 import Notifications from './pages/Notifications'
 import CheckIn from './pages/CheckIn'
+import Analytics from './pages/Analytics'
 import AdminReservations from './pages/admin/AdminReservations'
 import AdminReports from './pages/admin/AdminReports'
 import AdminBlacklist from './pages/admin/AdminBlacklist'
@@ -138,6 +139,7 @@ function App() {
         <Route path="locations" element={<Locations />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="checkin" element={<CheckIn />} />
+        <Route path="analytics" element={<Analytics />} />
             <Route path="admin/reservations" element={<AdminReservations />} />
             <Route path="admin/reports" element={<AdminReports />} />
             <Route path="admin/blacklist" element={<AdminBlacklist />} />

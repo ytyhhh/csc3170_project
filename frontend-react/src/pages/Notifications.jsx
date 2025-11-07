@@ -65,7 +65,7 @@ function Notifications() {
   }
 
   return (
-    <div className="slide-up">
+    <div className="slide-up page-container">
       <Card
         title={
           <span>

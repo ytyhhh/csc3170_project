@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card, Row, Col, Statistic, Table, Tag, Button } from 'antd'
+import { Card, Row, Col, Statistic, Button } from 'antd'
 import {
   CalendarOutlined,
   CheckCircleOutlined,
@@ -7,12 +7,15 @@ import {
   EnvironmentOutlined,
   TeamOutlined,
   BarChartOutlined,
-  EditOutlined,
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { reservationsAPI, adminAPI } from '../services/api'
 import { useAuthStore } from '../store/authStore'
+import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import dayjs from 'dayjs'
 import './Dashboard.css'
+
+const COLORS = ['#6b2c91', '#4a9b8e', '#ff6b6b', '#ffd93d', '#95e1d3']
 
 function Dashboard() {
   const [loading, setLoading] = useState(false)
@@ -22,7 +25,8 @@ function Dashboard() {
     approved: 0,
     completed: 0,
   })
-  const [recentReservations, setRecentReservations] = useState([])
+  const [visitorTrendData, setVisitorTrendData] = useState([])
+  const [locationDistributionData, setLocationDistributionData] = useState([])
   const navigate = useNavigate()
   const { user } = useAuthStore()
 
@@ -51,8 +55,34 @@ function Dashboard() {
       }
       setStats(stats)
       
-      // 获取最近的预约
-      setRecentReservations(reservations.slice(0, 5))
+      // 生成访客趋势数据 (最近7天)
+      const last7Days = Array.from({ length: 7 }, (_, i) => {
+        const date = dayjs().subtract(6 - i, 'days')
+        const dateStr = date.format('YYYY-MM-DD')
+        const dayReservations = reservations.filter(r => 
+          dayjs(r.visit_date).format('YYYY-MM-DD') === dateStr
+        )
+        return {
+          date: date.format('MM-DD'),
+          访客数: dayReservations.reduce((sum, r) => sum + (r.visitor_count || 0), 0),
+          预约数: dayReservations.length
+        }
+      })
+      setVisitorTrendData(last7Days)
+      
+      // 生成地点分布数据
+      const locationStats = {}
+      reservations.forEach(r => {
+        if (r.location_name) {
+          locationStats[r.location_name] = (locationStats[r.location_name] || 0) + 1
+        }
+      })
+      const locationData = Object.entries(locationStats)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 5) // 只显示前5个地点
+      setLocationDistributionData(locationData)
+      
     } catch (error) {
       console.error('Failed to fetch data:', error)
     } finally {
@@ -60,60 +90,8 @@ function Dashboard() {
     }
   }
 
-  const getStatusTag = (status) => {
-    const statusConfig = {
-      pending: { color: 'orange', text: '待审批' },
-      approved: { color: 'green', text: '已批准' },
-      denied: { color: 'red', text: '已拒绝' },
-      completed: { color: 'blue', text: '已完成' },
-      cancelled: { color: 'default', text: '已取消' },
-    }
-    const config = statusConfig[status] || { color: 'default', text: status }
-    return <Tag color={config.color}>{config.text}</Tag>
-  }
-
-  const columns = [
-    {
-      title: '预约日期',
-      dataIndex: 'visit_date',
-      key: 'visit_date',
-      render: (date) => new Date(date).toLocaleDateString('zh-CN'),
-    },
-    {
-      title: '地点',
-      dataIndex: 'location_name',
-      key: 'location_name',
-    },
-    {
-      title: '访客人数',
-      dataIndex: 'visitor_count',
-      key: 'visitor_count',
-    },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status) => getStatusTag(status),
-    },
-    {
-      title: '操作',
-      key: 'action',
-      render: (_, record) => {
-        const isAdmin = user?.role === 'admin' || user?.role === 'staff'
-        return (
-          <Button
-            type="link"
-            onClick={() => navigate(isAdmin ? '/dashboard/admin/reservations' : '/dashboard/reservations')}
-          >
-            查看详情
-          </Button>
-        )
-      },
-    },
-  ]
-
   return (
-    <div className="fade-in">
+    <div className="fade-in page-container">
       <h1 style={{ marginBottom: '24px' }}>
         欢迎回来，{user?.username}！
       </h1>
@@ -168,33 +146,36 @@ function Dashboard() {
         className="custom-card"
         style={{ marginBottom: '24px' }}
       >
-        <Row gutter={16}>
+        <Row gutter={[16, 16]}>
           {/* 访客快速操作 */}
           {user?.role === 'visitor' && (
             <>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   type="primary"
                   icon={<CalendarOutlined />}
                   size="large"
+                  block
                   onClick={() => navigate('/dashboard/reservations/create')}
                 >
                   创建新预约
                 </Button>
               </Col>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   icon={<EnvironmentOutlined />}
                   size="large"
+                  block
                   onClick={() => navigate('/dashboard/locations')}
                 >
                   浏览地点
                 </Button>
               </Col>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   icon={<ClockCircleOutlined />}
                   size="large"
+                  block
                   onClick={() => navigate('/dashboard/reservations')}
                 >
                   我的预约
@@ -206,12 +187,13 @@ function Dashboard() {
           {/* 员工快速操作 */}
           {user?.role === 'staff' && (
             <>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   type={stats.pending > 0 ? "primary" : "default"}
                   danger={stats.pending > 0}
                   icon={stats.pending > 0 ? <ClockCircleOutlined /> : <TeamOutlined />}
                   size="large"
+                  block
                   onClick={() => navigate(
                     stats.pending > 0 
                       ? '/dashboard/admin/reservations?status=pending'  // 有待处理时跳转到待审批筛选
@@ -221,19 +203,21 @@ function Dashboard() {
                   {stats.pending > 0 ? `待处理 (${stats.pending})` : '预约管理'}
                 </Button>
               </Col>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   icon={<BarChartOutlined />}
                   size="large"
-                  onClick={() => navigate('/dashboard/admin/reports')}
+                  block
+                  onClick={() => navigate('/dashboard/analytics', { state: { activeTab: 'reports' } })}
                 >
                   统计报表
                 </Button>
               </Col>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   icon={<EnvironmentOutlined />}
                   size="large"
+                  block
                   onClick={() => navigate('/dashboard/locations')}
                 >
                   浏览地点
@@ -245,12 +229,13 @@ function Dashboard() {
           {/* 管理员快速操作 */}
           {user?.role === 'admin' && (
             <>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   type={stats.pending > 0 ? "primary" : "default"}
                   danger={stats.pending > 0}
                   icon={stats.pending > 0 ? <ClockCircleOutlined /> : <TeamOutlined />}
                   size="large"
+                  block
                   onClick={() => navigate(
                     stats.pending > 0 
                       ? '/dashboard/admin/reservations?status=pending'  // 有待处理时跳转到待审批筛选
@@ -260,19 +245,21 @@ function Dashboard() {
                   {stats.pending > 0 ? `待处理 (${stats.pending})` : '预约管理'}
                 </Button>
               </Col>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   icon={<BarChartOutlined />}
                   size="large"
-                  onClick={() => navigate('/dashboard/admin/reports')}
+                  block
+                  onClick={() => navigate('/dashboard/analytics', { state: { activeTab: 'reports' } })}
                 >
                   统计报表
                 </Button>
               </Col>
-              <Col>
+              <Col xs={24} sm={12} md={8}>
                 <Button
                   icon={<EnvironmentOutlined />}
                   size="large"
+                  block
                   onClick={() => navigate('/dashboard/locations')}
                 >
                   地点管理
@@ -283,29 +270,59 @@ function Dashboard() {
         </Row>
       </Card>
 
-      {/* 最近的预约 */}
-      <Card title="最近的预约" className="custom-card">
-        <Table
-          columns={columns}
-          dataSource={recentReservations}
-          rowKey="reservation_id"
-          loading={loading}
-          pagination={false}
-        />
-        {recentReservations.length > 0 && (
-          <div style={{ marginTop: '16px', textAlign: 'center' }}>
-            <Button 
-              type="link" 
-              onClick={() => {
-                const isAdmin = user?.role === 'admin' || user?.role === 'staff'
-                navigate(isAdmin ? '/dashboard/admin/reservations' : '/dashboard/reservations')
-              }}
-            >
-              查看全部预约 →
-            </Button>
-          </div>
-        )}
-      </Card>
+      {/* 数据可视化 */}
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={12}>
+          <Card title="访客趋势" className="custom-card">
+            {visitorTrendData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={visitorTrendData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="date" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="访客数" stroke="#6b2c91" strokeWidth={2} />
+                  <Line type="monotone" dataKey="预约数" stroke="#4a9b8e" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
+                暂无数据
+              </div>
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} lg={12}>
+          <Card title="地点使用分布" className="custom-card">
+            {locationDistributionData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={locationDistributionData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={true}
+                    label={(entry) => `${entry.name} (${entry.value})`}
+                    outerRadius={100}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {locationDistributionData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
+                暂无数据
+              </div>
+            )}
+          </Card>
+        </Col>
+      </Row>
     </div>
   )
 }

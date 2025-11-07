@@ -88,7 +88,7 @@ function CreateReservation() {
   }
 
   return (
-    <div className="slide-up">
+    <div className="slide-up page-container">
       <Card
         title={
           <span>
@@ -148,12 +148,12 @@ function CreateReservation() {
               borderRadius: '8px',
               marginBottom: '24px'
             }}>
-              <Row gutter={16}>
-                <Col span={12}>
+              <Row gutter={[16, 8]}>
+                <Col xs={24} sm={12}>
                   <p><strong>建筑：</strong>{selectedLocation.building}</p>
                   <p><strong>容量：</strong>{selectedLocation.capacity} 人</p>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <p><strong>开放时间：</strong>公休日 09:00-18:00</p>
                   <p><strong>状态：</strong>
                     <span style={{ color: selectedLocation.is_available ? '#52c41a' : '#999' }}>
@@ -184,7 +184,7 @@ function CreateReservation() {
           </Form.Item>
 
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="start_time"
                 label="开始时间"
@@ -210,7 +210,7 @@ function CreateReservation() {
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="end_time"
                 label="结束时间"

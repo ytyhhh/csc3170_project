@@ -49,7 +49,7 @@ function CheckIn() {
   }
 
   return (
-    <div className="slide-up">
+    <div className="slide-up page-container">
       <Card
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

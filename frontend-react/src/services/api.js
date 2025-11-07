@@ -109,5 +109,16 @@ export const blacklistAPI = {
   checkBlacklistStatus: (userId) => api.get(`/blacklist/check/${userId}`),
 }
 
+// Analytics API
+export const analyticsAPI = {
+  predictTraffic: (params) => api.get('/analytics/traffic/predict', { params }),
+  getLocationTrends: (locationId, params) => api.get(`/analytics/location/${locationId}/trends`, { params }),
+  getRecommendations: (params) => api.get('/analytics/recommendations', { params }),
+  getUserBehavior: () => api.get('/analytics/user/behavior'),
+  getHotspots: (params) => api.get('/analytics/hotspots', { params }),
+  getHotnessView: () => api.get('/analytics/hotness/view'),
+  getCheckinStats: (params) => api.get('/analytics/checkin/stats', { params }),
+}
+
 export default api
 

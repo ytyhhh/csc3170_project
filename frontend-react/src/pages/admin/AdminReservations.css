@@ -1,0 +1,71 @@
+/* 预约管理页面样式 */
+.admin-reservations-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-reservations-container .custom-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.admin-reservations-container .custom-card .ant-card-body {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 表格容器 */
+.admin-reservations-table-container {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  max-height: calc(100vh - 280px);
+}
+
+/* 自定义滚动条样式 */
+.admin-reservations-table-container::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.admin-reservations-table-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.admin-reservations-table-container::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.admin-reservations-table-container::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* 表格固定表头样式 */
+.admin-reservations-table-container .ant-table-thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fafafa;
+}
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+  .admin-reservations-table-container {
+    max-height: calc(100vh - 300px);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-reservations-table-container {
+    max-height: calc(100vh - 320px);
+  }
+}
+

@@ -1,1 +1,52 @@
 /* App.css 主要用于全局样式 */
+
+/* 确保根容器100%宽度和高度自适应 */
+#root {
+  width: 100%;
+  min-height: 100vh;
+  height: 100%;
+}
+
+/* 所有布局容器自适应 */
+.ant-layout {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* 内容区域自适应 */
+.ant-layout-content {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 响应式容器 */
+.responsive-container {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* 确保所有卡片和表格宽度自适应 */
+.ant-card,
+.ant-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* 响应式表格 */
+.ant-table {
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .ant-table {
+    font-size: 12px;
+  }
+  
+  .ant-card {
+    margin-bottom: 12px;
+  }
+}

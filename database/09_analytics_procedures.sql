@@ -1,0 +1,518 @@
+-- =========================================================
+-- CUHK(SZ) 访客管理系统 - 数据分析与预测
+-- 版本: 2.1
+-- 日期: 2025-11-07
+-- 用途：实现趋势预测、流量分析、热门推荐
+-- =========================================================
+
+USE visitor_management;
+
+DELIMITER //
+
+-- =========================================================
+-- 1. 访客流量预测（基于历史数据的时间序列分析）
+-- =========================================================
+
+CREATE PROCEDURE sp_predict_visitor_traffic(
+    IN p_days_ahead INT,
+    IN p_location_id INT
+)
+BEGIN
+    /*
+     * 访客流量预测算法
+     * 使用：简单移动平均 + 线性回归趋势
+     * 输入：预测天数、地点ID（NULL表示全部）
+     * 输出：未来N天的预测流量
+     */
+    
+    WITH daily_stats AS (
+        -- 统计每日访客数
+        SELECT 
+            visit_date,
+            l.location_id,
+            l.location_name,
+            COUNT(DISTINCT r.reservation_id) AS reservation_count,
+            SUM(r.visitor_count) AS visitor_count,
+            DAYOFWEEK(visit_date) AS day_of_week
+        FROM Reservations r
+        JOIN Locations l ON r.location_id = l.location_id
+        WHERE r.status IN ('approved', 'completed')
+          AND visit_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+          AND (p_location_id IS NULL OR l.location_id = p_location_id)
+        GROUP BY visit_date, l.location_id, l.location_name
+    ),
+    weekly_avg AS (
+        -- 计算每周平均（移动平均）
+        SELECT 
+            location_id,
+            location_name,
+            day_of_week,
+            AVG(visitor_count) AS avg_visitors,
+            COUNT(*) AS sample_count
+        FROM daily_stats
+        GROUP BY location_id, location_name, day_of_week
+    ),
+    trend_analysis AS (
+        -- 趋势分析（最近30天 vs 之前30天）
+        SELECT 
+            location_id,
+            location_name,
+            AVG(CASE 
+                WHEN visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) 
+                THEN visitor_count 
+            END) AS recent_avg,
+            AVG(CASE 
+                WHEN visit_date BETWEEN DATE_SUB(CURDATE(), INTERVAL 60 DAY) 
+                     AND DATE_SUB(CURDATE(), INTERVAL 31 DAY)
+                THEN visitor_count 
+            END) AS previous_avg
+        FROM daily_stats
+        GROUP BY location_id, location_name
+    ),
+    predictions AS (
+        -- 生成预测数据
+        SELECT 
+            w.location_id,
+            w.location_name,
+            w.day_of_week,
+            DATE_ADD(CURDATE(), INTERVAL seq DAY) AS predicted_date,
+            DAYOFWEEK(DATE_ADD(CURDATE(), INTERVAL seq DAY)) AS predicted_day,
+            w.avg_visitors AS base_prediction,
+            COALESCE(t.recent_avg / NULLIF(t.previous_avg, 0), 1.0) AS trend_factor
+        FROM weekly_avg w
+        JOIN trend_analysis t ON w.location_id = t.location_id
+        CROSS JOIN (
+            SELECT 1 AS seq UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL 
+            SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7
+        ) dates
+        WHERE seq <= p_days_ahead
+    )
+    SELECT 
+        location_id,
+        location_name,
+        predicted_date,
+        DAYNAME(predicted_date) AS weekday,
+        ROUND(base_prediction * trend_factor) AS predicted_visitors,
+        CASE 
+            WHEN trend_factor > 1.2 THEN '上升趋势'
+            WHEN trend_factor < 0.8 THEN '下降趋势'
+            ELSE '稳定'
+        END AS trend,
+        ROUND((trend_factor - 1) * 100, 1) AS growth_rate
+    FROM predictions
+    WHERE predicted_day = day_of_week
+    ORDER BY location_id, predicted_date;
+    
+END//
+
+
+-- =========================================================
+-- 2. 地点使用趋势分析（深度分析）
+-- =========================================================
+
+CREATE PROCEDURE sp_analyze_location_trends(
+    IN p_location_id INT,
+    IN p_period_days INT
+)
+BEGIN
+    /*
+     * 地点使用趋势深度分析
+     * 包含：使用率变化、高峰时段、访客偏好、预约模式
+     */
+    
+    WITH daily_usage AS (
+        SELECT 
+            visit_date,
+            DATE_FORMAT(visit_date, '%Y-%W') AS year_week,
+            COUNT(*) AS daily_reservations,
+            SUM(visitor_count) AS daily_visitors,
+            AVG(TIMESTAMPDIFF(HOUR, visit_time_start, visit_time_end)) AS avg_duration
+        FROM Reservations
+        WHERE location_id = p_location_id
+          AND status IN ('approved', 'completed')
+          AND visit_date >= DATE_SUB(CURDATE(), INTERVAL p_period_days DAY)
+        GROUP BY visit_date, year_week
+    ),
+    weekly_stats AS (
+        SELECT 
+            year_week,
+            AVG(daily_reservations) AS avg_weekly_reservations,
+            AVG(daily_visitors) AS avg_weekly_visitors,
+            AVG(avg_duration) AS avg_weekly_duration
+        FROM daily_usage
+        GROUP BY year_week
+    ),
+    time_distribution AS (
+        SELECT 
+            HOUR(visit_time_start) AS hour_slot,
+            COUNT(*) AS reservation_count,
+            AVG(visitor_count) AS avg_visitors_per_slot
+        FROM Reservations
+        WHERE location_id = p_location_id
+          AND status IN ('approved', 'completed')
+          AND visit_date >= DATE_SUB(CURDATE(), INTERVAL p_period_days DAY)
+        GROUP BY hour_slot
+    )
+    -- 返回综合分析结果
+    SELECT 
+        l.location_name,
+        l.capacity,
+        -- 使用率趋势
+        (SELECT COUNT(*) FROM daily_usage) AS total_days_analyzed,
+        (SELECT AVG(daily_reservations) FROM daily_usage) AS avg_daily_reservations,
+        (SELECT AVG(daily_visitors) FROM daily_usage) AS avg_daily_visitors,
+        (SELECT AVG(avg_duration) FROM daily_usage) AS avg_visit_duration,
+        -- 趋势判断
+        CASE 
+            WHEN (SELECT AVG(daily_reservations) FROM daily_usage WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL 14 DAY)) >
+                 (SELECT AVG(daily_reservations) FROM daily_usage WHERE visit_date < DATE_SUB(CURDATE(), INTERVAL 14 DAY)) * 1.1
+            THEN '增长趋势'
+            WHEN (SELECT AVG(daily_reservations) FROM daily_usage WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL 14 DAY)) <
+                 (SELECT AVG(daily_reservations) FROM daily_usage WHERE visit_date < DATE_SUB(CURDATE(), INTERVAL 14 DAY)) * 0.9
+            THEN '下降趋势'
+            ELSE '稳定'
+        END AS trend_status,
+        -- 高峰时段
+        (SELECT CONCAT(hour_slot, ':00-', hour_slot+1, ':00') 
+         FROM time_distribution 
+         ORDER BY reservation_count DESC 
+         LIMIT 1) AS peak_hour,
+        (SELECT MAX(reservation_count) FROM time_distribution) AS peak_hour_reservations
+    FROM Locations l
+    WHERE l.location_id = p_location_id;
+    
+    -- 返回详细的周趋势
+    SELECT 
+        year_week AS week,
+        ROUND(avg_weekly_reservations, 1) AS avg_reservations,
+        ROUND(avg_weekly_visitors, 1) AS avg_visitors,
+        ROUND(avg_weekly_duration, 2) AS avg_hours,
+        LAG(avg_weekly_reservations) OVER (ORDER BY year_week) AS prev_week_reservations,
+        ROUND(
+            (avg_weekly_reservations - LAG(avg_weekly_reservations) OVER (ORDER BY year_week)) / 
+            NULLIF(LAG(avg_weekly_reservations) OVER (ORDER BY year_week), 0) * 100, 
+        1) AS week_over_week_growth
+    FROM weekly_stats
+    ORDER BY year_week DESC
+    LIMIT 12;
+    
+    -- 返回时间分布
+    SELECT 
+        CONCAT(hour_slot, ':00-', hour_slot+1, ':00') AS time_slot,
+        reservation_count,
+        ROUND(avg_visitors_per_slot, 1) AS avg_visitors,
+        ROUND(reservation_count * 100.0 / (SELECT SUM(reservation_count) FROM time_distribution), 1) AS percentage
+    FROM time_distribution
+    ORDER BY hour_slot;
+    
+END//
+
+
+-- =========================================================
+-- 3. 热门地点推荐算法
+-- =========================================================
+
+CREATE PROCEDURE sp_recommend_popular_locations(
+    IN p_user_id INT,
+    IN p_limit INT
+)
+BEGIN
+    /*
+     * 热门地点推荐算法
+     * 综合考虑：
+     * 1. 全局热度（预约次数、访客数）
+     * 2. 用户偏好（历史预约记录）
+     * 3. 时间因素（近期热度权重更高）
+     * 4. 可用性
+     */
+    
+    WITH location_popularity AS (
+        -- 计算地点全局热度
+        SELECT 
+            l.location_id,
+            l.location_name,
+            l.building,
+            l.capacity,
+            l.is_available,
+            COUNT(DISTINCT r.reservation_id) AS total_reservations,
+            SUM(r.visitor_count) AS total_visitors,
+            -- 加权评分：近30天权重3，31-60天权重2，60-90天权重1
+            SUM(CASE 
+                WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 3
+                WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 60 DAY) THEN 2
+                ELSE 1
+            END) AS weighted_score,
+            AVG(r.visitor_count) AS avg_visitors_per_booking
+        FROM Locations l
+        LEFT JOIN Reservations r ON l.location_id = r.location_id
+            AND r.status IN ('approved', 'completed')
+            AND r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+        WHERE l.is_available = TRUE
+        GROUP BY l.location_id, l.location_name, l.building, l.capacity, l.is_available
+    ),
+    user_preferences AS (
+        -- 用户历史偏好
+        SELECT 
+            location_id,
+            COUNT(*) AS user_bookings,
+            MAX(visit_date) AS last_visit
+        FROM Reservations
+        WHERE visitor_id = p_user_id
+          AND status IN ('approved', 'completed')
+        GROUP BY location_id
+    ),
+    recommendations AS (
+        -- 综合推荐评分
+        SELECT 
+            p.location_id,
+            p.location_name,
+            p.building,
+            p.capacity,
+            p.total_reservations,
+            p.total_visitors,
+            p.weighted_score,
+            COALESCE(u.user_bookings, 0) AS user_visits,
+            COALESCE(u.last_visit, '2000-01-01') AS last_user_visit,
+            -- 推荐评分算法
+            (
+                p.weighted_score * 0.5 +                    -- 全局热度权重50%
+                COALESCE(u.user_bookings * 20, 0) +         -- 用户偏好权重
+                (p.total_visitors / p.capacity) * 10        -- 相对热度
+            ) AS recommendation_score
+        FROM location_popularity p
+        LEFT JOIN user_preferences u ON p.location_id = u.location_id
+    )
+    SELECT 
+        location_id,
+        location_name,
+        building,
+        capacity,
+        total_reservations,
+        total_visitors,
+        user_visits,
+        ROUND(recommendation_score, 2) AS score,
+        CASE 
+            WHEN user_visits > 0 THEN '您曾访问过'
+            WHEN total_reservations > 50 THEN '热门地点'
+            WHEN weighted_score > 100 THEN '最近热门'
+            ELSE '推荐地点'
+        END AS recommendation_reason,
+        CASE 
+            WHEN recommendation_score >= 100 THEN '强烈推荐'
+            WHEN recommendation_score >= 50 THEN '推荐'
+            ELSE '可选'
+        END AS recommendation_level
+    FROM recommendations
+    ORDER BY recommendation_score DESC
+    LIMIT p_limit;
+    
+END//
+
+
+-- =========================================================
+-- 4. 访客行为分析（用于个性化推荐）
+-- =========================================================
+
+CREATE PROCEDURE sp_analyze_visitor_behavior(
+    IN p_user_id INT
+)
+BEGIN
+    /*
+     * 分析用户行为模式
+     * 输出：偏好时段、地点偏好、预约习惯
+     */
+    
+    WITH user_history AS (
+        SELECT 
+            r.reservation_id,
+            r.location_id,
+            l.location_name,
+            l.building,
+            r.visit_date,
+            r.visit_time_start,
+            r.visit_time_end,
+            r.visitor_count,
+            HOUR(r.visit_time_start) AS start_hour,
+            DAYOFWEEK(r.visit_date) AS day_of_week,
+            TIMESTAMPDIFF(HOUR, r.visit_time_start, r.visit_time_end) AS duration_hours
+        FROM Reservations r
+        JOIN Locations l ON r.location_id = l.location_id
+        WHERE r.visitor_id = p_user_id
+          AND r.status IN ('approved', 'completed')
+    )
+    SELECT 
+        -- 基本统计
+        COUNT(*) AS total_visits,
+        COUNT(DISTINCT location_id) AS unique_locations,
+        AVG(visitor_count) AS avg_group_size,
+        AVG(duration_hours) AS avg_duration,
+        
+        -- 偏好时段
+        (SELECT CONCAT(start_hour, ':00') 
+         FROM user_history 
+         GROUP BY start_hour 
+         ORDER BY COUNT(*) DESC 
+         LIMIT 1) AS preferred_start_time,
+        
+        -- 偏好星期
+        (SELECT DAYNAME(visit_date)
+         FROM user_history 
+         GROUP BY day_of_week 
+         ORDER BY COUNT(*) DESC 
+         LIMIT 1) AS preferred_weekday,
+        
+        -- 最喜欢的地点
+        (SELECT location_name 
+         FROM user_history 
+         GROUP BY location_id, location_name
+         ORDER BY COUNT(*) DESC 
+         LIMIT 1) AS favorite_location,
+        
+        -- 最近一次访问
+        MAX(visit_date) AS last_visit_date,
+        
+        -- 预约频率
+        CASE 
+            WHEN COUNT(*) >= 10 THEN '活跃用户'
+            WHEN COUNT(*) >= 5 THEN '常规用户'
+            ELSE '新用户'
+        END AS user_category
+    FROM user_history;
+    
+END//
+
+
+-- =========================================================
+-- 5. 实时热度排行榜
+-- =========================================================
+
+CREATE PROCEDURE sp_get_realtime_hotspots(
+    IN p_time_window_days INT
+)
+BEGIN
+    /*
+     * 实时热度排行榜
+     * 展示最近N天最热门的地点
+     */
+    
+    SELECT 
+        l.location_id,
+        l.location_name,
+        l.building,
+        l.is_available,
+        COUNT(DISTINCT r.reservation_id) AS recent_bookings,
+        SUM(r.visitor_count) AS recent_visitors,
+        COUNT(DISTINCT r.visitor_id) AS unique_visitors,
+        ROUND(COUNT(*) * 100.0 / 
+            (SELECT COUNT(*) FROM Reservations 
+             WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL p_time_window_days DAY)
+               AND status IN ('approved', 'completed')), 
+        2) AS market_share,
+        CASE 
+            WHEN COUNT(*) >= 20 THEN '🔥🔥🔥 超级热门'
+            WHEN COUNT(*) >= 10 THEN '🔥🔥 很热门'
+            WHEN COUNT(*) >= 5 THEN '🔥 热门'
+            ELSE '普通'
+        END AS hotness_level,
+        RANK() OVER (ORDER BY COUNT(*) DESC) AS ranking
+    FROM Locations l
+    LEFT JOIN Reservations r ON l.location_id = r.location_id
+        AND r.visit_date >= DATE_SUB(CURDATE(), INTERVAL p_time_window_days DAY)
+        AND r.status IN ('approved', 'completed')
+    GROUP BY l.location_id, l.location_name, l.building, l.is_available
+    HAVING recent_bookings > 0
+    ORDER BY recent_bookings DESC, recent_visitors DESC
+    LIMIT 10;
+    
+END//
+
+
+DELIMITER ;
+
+-- =========================================================
+-- 创建分析视图
+-- =========================================================
+
+-- 实时热度视图
+CREATE OR REPLACE VIEW v_location_hotness AS
+SELECT 
+    l.location_id,
+    l.location_name,
+    l.building,
+    l.is_available,
+    -- 最近7天数据
+    COUNT(DISTINCT CASE 
+        WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) 
+        THEN r.reservation_id 
+    END) AS bookings_last_7days,
+    -- 最近30天数据
+    COUNT(DISTINCT CASE 
+        WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) 
+        THEN r.reservation_id 
+    END) AS bookings_last_30days,
+    -- 热度评分
+    (COUNT(DISTINCT CASE 
+        WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) 
+        THEN r.reservation_id 
+    END) * 4 +
+    COUNT(DISTINCT CASE 
+        WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) 
+        THEN r.reservation_id 
+    END)) AS hotness_score,
+    -- 排名
+    RANK() OVER (ORDER BY 
+        COUNT(DISTINCT CASE 
+            WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) 
+            THEN r.reservation_id 
+        END) DESC
+    ) AS ranking
+FROM Locations l
+LEFT JOIN Reservations r ON l.location_id = r.location_id
+    AND r.status IN ('approved', 'completed')
+    AND r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+GROUP BY l.location_id, l.location_name, l.building, l.is_available;
+
+
+-- =========================================================
+-- 验证创建结果
+-- =========================================================
+
+-- 查看新创建的存储过程
+SELECT ROUTINE_NAME, CREATED 
+FROM INFORMATION_SCHEMA.ROUTINES 
+WHERE ROUTINE_SCHEMA = 'visitor_management' 
+  AND ROUTINE_NAME LIKE 'sp_%predict%' 
+   OR ROUTINE_NAME LIKE 'sp_%recommend%'
+   OR ROUTINE_NAME LIKE 'sp_%analyze%';
+
+SELECT '✅ 数据分析与预测系统创建成功！' AS Status;
+SELECT '📊 新增5个分析存储过程' AS Info;
+SELECT '🔥 新增热度分析视图' AS Feature;
+
+-- =========================================================
+-- 使用示例
+-- =========================================================
+
+/*
+-- 1. 预测未来7天访客流量
+CALL sp_predict_visitor_traffic(7, NULL);  -- 所有地点
+CALL sp_predict_visitor_traffic(7, 1);     -- 特定地点
+
+-- 2. 分析地点使用趋势（过去90天）
+CALL sp_analyze_location_trends(1, 90);
+
+-- 3. 为用户推荐热门地点
+CALL sp_recommend_popular_locations(1, 5);
+
+-- 4. 分析用户行为
+CALL sp_analyze_visitor_behavior(1);
+
+-- 5. 查看实时热度排行榜
+CALL sp_get_realtime_hotspots(7);
+
+-- 6. 查询热度视图
+SELECT * FROM v_location_hotness ORDER BY hotness_score DESC;
+*/
+
+-- =========================================================
+

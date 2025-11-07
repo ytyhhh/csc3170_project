@@ -152,7 +152,7 @@ function MyReservations() {
   ]
 
   return (
-    <div className="slide-up">
+    <div className="slide-up page-container">
       <Card
         title="我的预约"
         className="custom-card"
@@ -171,10 +171,11 @@ function MyReservations() {
           dataSource={reservations}
           rowKey="reservation_id"
           loading={loading}
-          scroll={{ x: 1200 }}
+          scroll={{ x: 'max-content' }}
           pagination={{
             showSizeChanger: true,
             showTotal: (total) => `共 ${total} 条`,
+            responsive: true,
           }}
         />
       </Card>
