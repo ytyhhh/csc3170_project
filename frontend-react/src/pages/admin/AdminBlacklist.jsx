@@ -303,8 +303,6 @@ function AdminBlacklist() {
               valuePropName="checked"
             >
               <Switch
-                checkedChildren={<CheckCircleOutlined />}
-                unCheckedChildren={<CloseCircleOutlined />}
                 checkedChildren="生效中"
                 unCheckedChildren="已解除"
               />

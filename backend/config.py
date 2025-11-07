@@ -26,10 +26,25 @@ class Config:
     # SQLAlchemy配置
     SQLALCHEMY_DATABASE_URI = (
         f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@"
-        f"{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4"
+        f"{DB_HOST}:{DB_PORT}/{DB_NAME}"
+        f"?charset=utf8mb4"
+        f"&connect_timeout=10"
+        f"&read_timeout=30"
+        f"&write_timeout=30"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = DEBUG
+    
+    # 数据库连接池配置（性能优化）
+    SQLALCHEMY_POOL_SIZE = int(os.getenv('DB_POOL_SIZE', 10))  # 连接池大小
+    SQLALCHEMY_POOL_TIMEOUT = int(os.getenv('DB_POOL_TIMEOUT', 30))  # 获取连接超时（秒）
+    SQLALCHEMY_POOL_RECYCLE = int(os.getenv('DB_POOL_RECYCLE', 3600))  # 连接回收时间（秒）
+    SQLALCHEMY_MAX_OVERFLOW = int(os.getenv('DB_MAX_OVERFLOW', 20))  # 超过pool_size的额外连接数
+    SQLALCHEMY_POOL_PRE_PING = True  # 使用前检查连接是否有效
+    
+    # 查询性能监控
+    SQLALCHEMY_RECORD_QUERIES = True  # 记录查询
+    SLOW_DB_QUERY_TIME = float(os.getenv('SLOW_QUERY_TIME', 0.5))  # 慢查询阈值（秒）
     
     # JWT配置
     JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'jwt-secret-key')

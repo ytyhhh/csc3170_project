@@ -7,6 +7,7 @@ from models import db, Reservation, Location, User, CheckIn, Blacklist
 from utils.response import success_response, error_response, paginated_response
 from utils.auth import get_current_user
 from utils.notifications import notify_staff_new_reservation
+from utils.transaction import transaction_required
 from pydantic import BaseModel, validator
 from datetime import datetime, date, time
 
@@ -368,9 +369,10 @@ def update_reservation(reservation_id):
 
 @reservations_bp.route('/<int:reservation_id>', methods=['DELETE'])
 @jwt_required()
+@transaction_required
 def cancel_reservation(reservation_id):
     """
-    取消预约
+    取消预约（带事务保护）
     
     DELETE /api/v1/reservations/{reservation_id}
     """

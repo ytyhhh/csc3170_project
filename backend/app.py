@@ -7,6 +7,7 @@ from flask_jwt_extended import JWTManager
 from config import get_config
 from models import db
 from utils.response import success_response, error_response
+from utils.db_monitor import init_monitoring
 import logging
 from logging.handlers import RotatingFileHandler
 import os
@@ -27,6 +28,10 @@ def create_app(config_name=None):
     
     # 配置日志
     setup_logging(app)
+    
+    # 初始化数据库监控（性能优化）
+    init_monitoring(app)
+    app.logger.info("✅ 数据库性能监控已启动")
     
     # 注册蓝图
     register_blueprints(app)

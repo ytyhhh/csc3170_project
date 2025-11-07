@@ -23,36 +23,36 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- 1. 插入用户数据
 -- =========================================================
 
--- 管理员账户
+-- 管理员账户 (密码: admin123 / staff123，使用bcrypt哈希)
 INSERT INTO Users (username, password_hash, email, phone, role, affiliation, status) VALUES
-('admin', SHA2('admin123', 256), 'admin@cuhk.edu.cn', '13800138000', 'admin', 'CUHK(SZ)', 'active'),
-('staff_wang', SHA2('staff123', 256), 'wang.staff@cuhk.edu.cn', '13800138001', 'staff', 'CUHK(SZ)', 'active'),
-('staff_li', SHA2('staff123', 256), 'li.staff@cuhk.edu.cn', '13800138002', 'staff', 'CUHK(SZ)', 'active');
+('admin', '$2b$12$nJOx9T92MEAh5Dzy49RBTOHnuaEguCBKFZmASSr40/Pgy757PzuwW', 'admin@cuhk.edu.cn', '13800138000', 'admin', 'CUHK(SZ)', 'active'),
+('staff_wang', '$2b$12$pN.yg7p.0qUIrYvO0XHxmOneSRv3/7vHG46c2JM4irfRSDjqFiKZe', 'wang.staff@cuhk.edu.cn', '13800138001', 'staff', 'CUHK(SZ)', 'active'),
+('staff_li', '$2b$12$pN.yg7p.0qUIrYvO0XHxmOneSRv3/7vHG46c2JM4irfRSDjqFiKZe', 'li.staff@cuhk.edu.cn', '13800138002', 'staff', 'CUHK(SZ)', 'active');
 
--- 访客账户（不同类型）
+-- 访客账户（不同类型）(密码: visitor123，使用bcrypt哈希)
 INSERT INTO Users (username, password_hash, email, phone, role, affiliation, status) VALUES
 -- 家长
-('zhang_parent', SHA2('visitor123', 256), 'zhang.parent@gmail.com', '13900139001', 'visitor', '家长', 'active'),
-('liu_parent', SHA2('visitor123', 256), 'liu.parent@gmail.com', '13900139002', 'visitor', '家长', 'active'),
-('wang_parent', SHA2('visitor123', 256), 'wang.parent@163.com', '13900139003', 'visitor', '家长', 'active'),
+('zhang_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'zhang.parent@gmail.com', '13900139001', 'visitor', '家长', 'active'),
+('liu_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'liu.parent@gmail.com', '13900139002', 'visitor', '家长', 'active'),
+('wang_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'wang.parent@163.com', '13900139003', 'visitor', '家长', 'active'),
 
 -- 校友
-('chen_alumni', SHA2('visitor123', 256), 'chen.alumni@alumni.cuhk.edu.cn', '13900139004', 'visitor', '校友', 'active'),
-('li_alumni', SHA2('visitor123', 256), 'li.alumni@alumni.cuhk.edu.cn', '13900139005', 'visitor', '校友', 'active'),
-('zhao_alumni', SHA2('visitor123', 256), 'zhao.alumni@gmail.com', '13900139006', 'visitor', '校友', 'active'),
+('chen_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'chen.alumni@alumni.cuhk.edu.cn', '13900139004', 'visitor', '校友', 'active'),
+('li_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'li.alumni@alumni.cuhk.edu.cn', '13900139005', 'visitor', '校友', 'active'),
+('zhao_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'zhao.alumni@gmail.com', '13900139006', 'visitor', '校友', 'active'),
 
 -- 企业合作伙伴
-('tencent_rep', SHA2('visitor123', 256), 'partner@tencent.com', '13900139007', 'visitor', '腾讯', 'active'),
-('huawei_rep', SHA2('visitor123', 256), 'partner@huawei.com', '13900139008', 'visitor', '华为', 'active'),
-('alibaba_rep', SHA2('visitor123', 256), 'partner@alibaba.com', '13900139009', 'visitor', '阿里巴巴', 'active'),
+('tencent_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@tencent.com', '13900139007', 'visitor', '腾讯', 'active'),
+('huawei_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@huawei.com', '13900139008', 'visitor', '华为', 'active'),
+('alibaba_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@alibaba.com', '13900139009', 'visitor', '阿里巴巴', 'active'),
 
 -- 临时访客
-('temp_visitor1', SHA2('visitor123', 256), 'visitor1@example.com', '13900139010', 'visitor', '其他', 'active'),
-('temp_visitor2', SHA2('visitor123', 256), 'visitor2@example.com', '13900139011', 'visitor', '其他', 'active'),
-('temp_visitor3', SHA2('visitor123', 256), 'visitor3@example.com', '13900139012', 'visitor', '其他', 'active'),
+('temp_visitor1', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor1@example.com', '13900139010', 'visitor', '其他', 'active'),
+('temp_visitor2', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor2@example.com', '13900139011', 'visitor', '其他', 'active'),
+('temp_visitor3', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor3@example.com', '13900139012', 'visitor', '其他', 'active'),
 
 -- 问题用户（用于测试黑名单）
-('problem_user', SHA2('visitor123', 256), 'problem@example.com', '13900139099', 'visitor', '其他', 'active');
+('problem_user', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'problem@example.com', '13900139099', 'visitor', '其他', 'active');
 
 
 -- =========================================================
@@ -140,11 +140,11 @@ INSERT INTO CheckIns (reservation_id, checkin_time, checkout_time, qr_code, stat
 
 -- 已完成的历史预约（已签到签出）
 INSERT INTO CheckIns (reservation_id, checkin_time, checkout_time, qr_code, status) VALUES
-(19, CONCAT(CURDATE() - INTERVAL 1 DAY, ' 08:55:00'), CONCAT(CURDATE() - INTERVAL 1 DAY, ' 11:05:00'), 'QR00000019', 'checked_out'),
-(20, CONCAT(CURDATE() - INTERVAL 2 DAY, ' 13:58:00'), CONCAT(CURDATE() - INTERVAL 2 DAY, ' 16:10:00'), 'QR00000020', 'checked_out'),
-(21, CONCAT(CURDATE() - INTERVAL 3 DAY, ' 10:02:00'), CONCAT(CURDATE() - INTERVAL 3 DAY, ' 15:05:00'), 'QR00000021', 'checked_out'),
-(22, CONCAT(CURDATE() - INTERVAL 5 DAY, ' 09:05:00'), CONCAT(CURDATE() - INTERVAL 5 DAY, ' 11:15:00'), 'QR00000022', 'checked_out'),
-(23, CONCAT(CURDATE() - INTERVAL 7 DAY, ' 14:10:00'), CONCAT(CURDATE() - INTERVAL 7 DAY, ' 17:05:00'), 'QR00000023', 'checked_out');
+(18, CONCAT(CURDATE() - INTERVAL 1 DAY, ' 08:55:00'), CONCAT(CURDATE() - INTERVAL 1 DAY, ' 11:05:00'), 'QR00000018', 'checked_out'),
+(19, CONCAT(CURDATE() - INTERVAL 2 DAY, ' 13:58:00'), CONCAT(CURDATE() - INTERVAL 2 DAY, ' 16:10:00'), 'QR00000019', 'checked_out'),
+(20, CONCAT(CURDATE() - INTERVAL 3 DAY, ' 10:02:00'), CONCAT(CURDATE() - INTERVAL 3 DAY, ' 15:05:00'), 'QR00000020', 'checked_out'),
+(21, CONCAT(CURDATE() - INTERVAL 5 DAY, ' 09:05:00'), CONCAT(CURDATE() - INTERVAL 5 DAY, ' 11:15:00'), 'QR00000021', 'checked_out'),
+(22, CONCAT(CURDATE() - INTERVAL 7 DAY, ' 14:10:00'), CONCAT(CURDATE() - INTERVAL 7 DAY, ' 17:05:00'), 'QR00000022', 'checked_out');
 
 
 -- =========================================================
@@ -153,9 +153,9 @@ INSERT INTO CheckIns (reservation_id, checkin_time, checkout_time, qr_code, stat
 
 INSERT INTO Notifications (user_id, reservation_id, message, type, is_read, created_at) VALUES
 -- 访客收到的通知
-(4, 1, '您的预约已通过审批！预约日期：' || CURDATE(), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
-(5, 2, '您的预约已通过审批！预约日期：' || CURDATE(), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
-(7, 3, '您的预约已通过审批！预约日期：' || CURDATE(), 'approval', FALSE, NOW() - INTERVAL 1 DAY),
+(4, 1, CONCAT('您的预约已通过审批！预约日期：', CURDATE()), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
+(5, 2, CONCAT('您的预约已通过审批！预约日期：', CURDATE()), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
+(7, 3, CONCAT('您的预约已通过审批！预约日期：', CURDATE()), 'approval', FALSE, NOW() - INTERVAL 1 DAY),
 (6, 4, '🔔 访问提醒：您预约明天访问，请准时到达！', 'reminder', FALSE, NOW() - INTERVAL 2 HOUR),
 (13, 15, '您的预约未通过审批。原因：营业时间为9:00-18:00', 'denial', FALSE, NOW() - INTERVAL 2 HOUR),
 
@@ -187,7 +187,7 @@ INSERT INTO AuditLogs (reservation_id, operator_id, action, old_status, new_stat
 (17, 5, 'cancel', 'pending', 'cancelled', '访客主动取消', '192.168.1.101', NOW() - INTERVAL 1 DAY),
 
 -- 完成操作
-(19, 4, 'update', 'approved', 'completed', '访问完成', '192.168.1.100', NOW() - INTERVAL 1 DAY);
+(18, 4, 'update', 'approved', 'completed', '访问完成', '192.168.1.100', NOW() - INTERVAL 1 DAY);
 
 
 -- =========================================================
@@ -250,7 +250,7 @@ FROM Reservations
 WHERE visit_date = CURDATE();
 
 SELECT '✅ 测试数据插入成功！' AS Status;
-SELECT '📊 数据统计：16个用户，11个地点，23个预约' AS Info;
+SELECT '📊 数据统计：16个用户，11个地点，22个预约' AS Info;
 
 -- =========================================================
 -- 测试数据说明：
@@ -265,10 +265,11 @@ SELECT '📊 数据统计：16个用户，11个地点，23个预约' AS Info;
 -- - 9个可用，2个不可用（上园、医学院暂时关闭）
 -- - 开放时间：仅公休日（周六、周日）09:00-18:00
 --
--- 预约：
+-- 预约：（共22个）
 -- - 今天：3个已批准
 -- - 未来：6个已批准，5个待审批
 -- - 历史：5个已完成，2个已拒绝，1个已取消
+-- - 按状态分布：9个approved，5个pending，2个denied，1个cancelled，5个completed
 --
 -- 签到：
 -- - 今天：2个已签到，1个未到
