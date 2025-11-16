@@ -97,7 +97,7 @@ function Analytics() {
 
   const fetchPredictions = async () => {
     try {
-      const response = await analyticsAPI.predictTraffic({ days: 7 })
+      const response = await analyticsAPI.predictTraffic({ days: 6 })
       setPredictions(response.data || [])
     } catch (error) {
       console.error('获取预测失败:', error)
@@ -298,7 +298,7 @@ function Analytics() {
   ]
 
   // 将预测数据转换为图表格式
-  const chartData = predictions.slice(0, 7).map(p => {
+  const chartData = predictions.slice(0, 6).map(p => {
     const date = p.date || ''
     const dateObj = dayjs(date)
     const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -421,7 +421,7 @@ function Analytics() {
 
         {isStaff && (
           <Tabs.TabPane tab={<span><LineChartOutlined />流量预测</span>} key="predictions">
-          <Card title="📈 未来7天访客流量预测" className="custom-card">
+          <Card title="📈 未来3个周末访客流量预测" className="custom-card">
             {chartData.length > 0 ? (
               <div className="prediction-chart-container">
                 <ResponsiveContainer width="100%" height={400}>

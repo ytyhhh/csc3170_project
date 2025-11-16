@@ -29,6 +29,9 @@ function Dashboard() {
   const [locationDistributionData, setLocationDistributionData] = useState([])
   const navigate = useNavigate()
   const { user } = useAuthStore()
+  
+  // 判断是否为管理员或员工
+  const isStaffOrAdmin = user?.role === 'admin' || user?.role === 'staff'
 
   useEffect(() => {
     fetchData()
@@ -55,33 +58,49 @@ function Dashboard() {
       }
       setStats(stats)
       
-      // 生成访客趋势数据 (最近7天)
-      const last7Days = Array.from({ length: 7 }, (_, i) => {
-        const date = dayjs().subtract(6 - i, 'days')
-        const dateStr = date.format('YYYY-MM-DD')
-        const dayReservations = reservations.filter(r => 
-          dayjs(r.visit_date).format('YYYY-MM-DD') === dateStr
-        )
-        return {
-          date: date.format('MM-DD'),
-          访客数: dayReservations.reduce((sum, r) => sum + (r.visitor_count || 0), 0),
-          预约数: dayReservations.length
+      // 只为管理员和员工生成图表数据
+      if (isStaffOrAdmin) {
+        // 生成访客趋势数据 (最近的周末，最多显示6个周末日期)
+        const weekendDates = []
+        let daysBack = 0
+        while (weekendDates.length < 6 && daysBack < 90) {
+          const date = dayjs().subtract(daysBack, 'days')
+          const dayOfWeek = date.day() // 0=周日, 6=周六
+          if (dayOfWeek === 0 || dayOfWeek === 6) {
+            weekendDates.push(date)
+          }
+          daysBack++
         }
-      })
-      setVisitorTrendData(last7Days)
-      
-      // 生成地点分布数据
-      const locationStats = {}
-      reservations.forEach(r => {
-        if (r.location_name) {
-          locationStats[r.location_name] = (locationStats[r.location_name] || 0) + 1
-        }
-      })
-      const locationData = Object.entries(locationStats)
-        .map(([name, value]) => ({ name, value }))
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 5) // 只显示前5个地点
-      setLocationDistributionData(locationData)
+        
+        // 反转数组，使最早的日期在前面
+        weekendDates.reverse()
+        
+        const weekendTrendData = weekendDates.map(date => {
+          const dateStr = date.format('YYYY-MM-DD')
+          const dayReservations = reservations.filter(r => 
+            dayjs(r.visit_date).format('YYYY-MM-DD') === dateStr
+          )
+          return {
+            date: date.format('MM-DD'),
+            访客数: dayReservations.reduce((sum, r) => sum + (r.visitor_count || 0), 0),
+            预约数: dayReservations.length
+          }
+        })
+        setVisitorTrendData(weekendTrendData)
+        
+        // 生成地点分布数据
+        const locationStats = {}
+        reservations.forEach(r => {
+          if (r.location_name) {
+            locationStats[r.location_name] = (locationStats[r.location_name] || 0) + 1
+          }
+        })
+        const locationData = Object.entries(locationStats)
+          .map(([name, value]) => ({ name, value }))
+          .sort((a, b) => b.value - a.value)
+          .slice(0, 5) // 只显示前5个地点
+        setLocationDistributionData(locationData)
+      }
       
     } catch (error) {
       console.error('Failed to fetch data:', error)
@@ -270,59 +289,61 @@ function Dashboard() {
         </Row>
       </Card>
 
-      {/* 数据可视化 */}
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={12}>
-          <Card title="访客趋势" className="custom-card">
-            {visitorTrendData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={visitorTrendData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Line type="monotone" dataKey="访客数" stroke="#6b2c91" strokeWidth={2} />
-                  <Line type="monotone" dataKey="预约数" stroke="#4a9b8e" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
-                暂无数据
-              </div>
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card title="地点使用分布" className="custom-card">
-            {locationDistributionData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie
-                    data={locationDistributionData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={true}
-                    label={(entry) => `${entry.name} (${entry.value})`}
-                    outerRadius={100}
-                    fill="#8884d8"
-                    dataKey="value"
-                  >
-                    {locationDistributionData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
-                暂无数据
-              </div>
-            )}
-          </Card>
-        </Col>
-      </Row>
+      {/* 数据可视化 - 仅对管理员和员工显示 */}
+      {isStaffOrAdmin && (
+        <Row gutter={[16, 16]} style={{ marginTop: '24px' }}>
+          <Col xs={24} lg={12}>
+            <Card title="周末访客趋势" className="custom-card">
+              {visitorTrendData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={visitorTrendData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="date" />
+                    <YAxis />
+                    <Tooltip />
+                    <Legend />
+                    <Line type="monotone" dataKey="访客数" stroke="#6b2c91" strokeWidth={2} />
+                    <Line type="monotone" dataKey="预约数" stroke="#4a9b8e" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
+                  暂无数据
+                </div>
+              )}
+            </Card>
+          </Col>
+          <Col xs={24} lg={12}>
+            <Card title="地点使用分布" className="custom-card">
+              {locationDistributionData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={locationDistributionData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={true}
+                      label={(entry) => `${entry.name} (${entry.value})`}
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {locationDistributionData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
+                  暂无数据
+                </div>
+              )}
+            </Card>
+          </Col>
+        </Row>
+      )}
     </div>
   )
 }

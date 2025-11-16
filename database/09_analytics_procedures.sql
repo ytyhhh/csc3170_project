@@ -69,39 +69,63 @@ BEGIN
         FROM daily_stats
         GROUP BY location_id, location_name
     ),
+    future_dates AS (
+        -- 生成未来30天的日期序列
+        SELECT DATE_ADD(CURDATE(), INTERVAL seq DAY) AS future_date
+        FROM (
+            SELECT 1 AS seq UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL 
+            SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL
+            SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL
+            SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL
+            SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19 UNION ALL
+            SELECT 20 UNION ALL SELECT 21 UNION ALL SELECT 22 UNION ALL SELECT 23 UNION ALL
+            SELECT 24 UNION ALL SELECT 25 UNION ALL SELECT 26 UNION ALL SELECT 27 UNION ALL
+            SELECT 28 UNION ALL SELECT 29 UNION ALL SELECT 30
+        ) dates
+    ),
+    weekend_dates AS (
+        -- 只保留周六日（周日=1，周六=7）
+        SELECT 
+            future_date,
+            DAYOFWEEK(future_date) AS day_of_week,
+            ROW_NUMBER() OVER (ORDER BY future_date) AS weekend_seq
+        FROM future_dates
+        WHERE DAYOFWEEK(future_date) IN (1, 7)  -- 1=周日, 7=周六
+    ),
     predictions AS (
-        -- 生成预测数据
+        -- 为每个周末日期生成预测数据
         SELECT 
             w.location_id,
             w.location_name,
             w.day_of_week,
-            DATE_ADD(CURDATE(), INTERVAL seq DAY) AS predicted_date,
-            DAYOFWEEK(DATE_ADD(CURDATE(), INTERVAL seq DAY)) AS predicted_day,
+            wd.future_date AS predicted_date,
+            wd.day_of_week AS predicted_day,
             w.avg_visitors AS base_prediction,
             COALESCE(t.recent_avg / NULLIF(t.previous_avg, 0), 1.0) AS trend_factor
-        FROM weekly_avg w
+        FROM weekend_dates wd
+        CROSS JOIN weekly_avg w
         JOIN trend_analysis t ON w.location_id = t.location_id
-        CROSS JOIN (
-            SELECT 1 AS seq UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL 
-            SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7
-        ) dates
-        WHERE seq <= p_days_ahead
+        WHERE wd.weekend_seq <= p_days_ahead
+          AND wd.day_of_week = w.day_of_week
     )
+    -- 根据是否指定地点ID返回不同的结果
     SELECT 
-        location_id,
-        location_name,
+        IF(p_location_id IS NULL, NULL, MAX(location_id)) AS location_id,
+        IF(p_location_id IS NULL, '全部地点', MAX(location_name)) AS location_name,
         predicted_date,
-        DAYNAME(predicted_date) AS weekday,
-        ROUND(base_prediction * trend_factor) AS predicted_visitors,
+        MAX(DAYNAME(predicted_date)) AS weekday,
+        SUM(ROUND(base_prediction * trend_factor)) AS predicted_visitors,
         CASE 
-            WHEN trend_factor > 1.2 THEN '上升趋势'
-            WHEN trend_factor < 0.8 THEN '下降趋势'
+            WHEN AVG(trend_factor) > 1.2 THEN '上升趋势'
+            WHEN AVG(trend_factor) < 0.8 THEN '下降趋势'
             ELSE '稳定'
         END AS trend,
-        ROUND((trend_factor - 1) * 100, 1) AS growth_rate
+        ROUND((AVG(trend_factor) - 1) * 100, 1) AS growth_rate
     FROM predictions
-    WHERE predicted_day = day_of_week
-    ORDER BY location_id, predicted_date;
+    GROUP BY 
+        predicted_date,
+        IF(p_location_id IS NULL, 0, location_id)
+    ORDER BY predicted_date;
     
 END//
 

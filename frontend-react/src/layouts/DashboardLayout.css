@@ -85,10 +85,31 @@
   padding: 24px;
   background: white;
   border-radius: 12px;
-  min-height: 280px;
-  height: calc(100vh - 64px - 48px); /* 减去header和margin */
-  overflow: hidden; /* 禁止整页滚动 */
+  min-height: calc(100vh - 64px - 48px); /* 最小高度适应视口 */
+  height: auto; /* 高度自适应内容 */
+  overflow-y: auto; /* 允许垂直滚动 */
+  overflow-x: hidden; /* 隐藏横向滚动 */
   display: flex;
   flex-direction: column;
+  max-height: calc(100vh - 64px - 48px); /* 最大高度限制 */
+}
+
+/* 自定义滚动条样式 */
+.dashboard-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dashboard-content::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.dashboard-content::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.dashboard-content::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }
 
