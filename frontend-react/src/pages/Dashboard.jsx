@@ -49,9 +49,12 @@ function Dashboard() {
       // API响应格式：{ code: 200, data: { items: [...] } } 或 { code: 200, data: [...] }
       const reservations = response?.data?.items || response?.data || []
       
-      // 计算统计数据
+      // 计算统计数据（只统计有效预约：pending, approved, completed）
+      const validReservations = reservations.filter(r => 
+        r.status === 'pending' || r.status === 'approved' || r.status === 'completed'
+      )
       const stats = {
-        total: reservations.length,
+        total: validReservations.length,  // 只统计有效预约，不包含denied和cancelled
         pending: reservations.filter(r => r.status === 'pending').length,
         approved: reservations.filter(r => r.status === 'approved').length,
         completed: reservations.filter(r => r.status === 'completed').length,

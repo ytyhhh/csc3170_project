@@ -338,7 +338,7 @@ def get_checkin_stats():
                 'total_visitor_count': int(row[4]) if row[4] else 0
             })
         
-        # 查询总体统计
+        # 查询总体统计（指定时间范围）
         overall_result = db.session.execute(text("""
             SELECT 
                 COUNT(*) as total_checkins,
@@ -350,6 +350,27 @@ def get_checkin_stats():
         """), {'start_date': start_date})
         
         overall_row = overall_result.fetchone()
+        
+        # 查询历史总计（所有时间）
+        historical_result = db.session.execute(text("""
+            SELECT 
+                COUNT(*) as total_checkins,
+                COUNT(DISTINCT r.visitor_id) as total_unique_visitors,
+                COUNT(DISTINCT r.location_id) as total_unique_locations
+            FROM CheckIns c
+            JOIN Reservations r ON c.reservation_id = r.reservation_id
+        """))
+        
+        historical_row = historical_result.fetchone()
+        
+        # 查询总预约数（所有已完成预约）
+        total_reservations_result = db.session.execute(text("""
+            SELECT COUNT(*) as total_completed_reservations
+            FROM Reservations
+            WHERE status = 'completed'
+        """))
+        
+        total_reservations_row = total_reservations_result.fetchone()
         
         # 查询地点签到排行
         location_result = db.session.execute(text("""
@@ -379,6 +400,12 @@ def get_checkin_stats():
             'total_checkins': int(overall_row[0]) if overall_row[0] else 0,
             'total_unique_visitors': int(overall_row[1]) if overall_row[1] else 0,
             'total_unique_locations': int(overall_row[2]) if overall_row[2] else 0,
+            # 历史总计（所有时间）
+            'historical_total_checkins': int(historical_row[0]) if historical_row[0] else 0,
+            'historical_total_unique_visitors': int(historical_row[1]) if historical_row[1] else 0,
+            'historical_total_unique_locations': int(historical_row[2]) if historical_row[2] else 0,
+            # 总预约数
+            'total_reservations': int(total_reservations_row[0]) if total_reservations_row[0] else 0,
             'daily_stats': daily_stats,
             'location_stats': location_stats
         }

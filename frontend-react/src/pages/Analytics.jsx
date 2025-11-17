@@ -8,7 +8,8 @@ import {
   RiseOutlined,
   FallOutlined,
   CalendarOutlined,
-  BarChartOutlined
+  BarChartOutlined,
+  ClockCircleOutlined
 } from '@ant-design/icons'
 import { analyticsAPI, adminAPI } from '../services/api'
 import { useAuthStore } from '../store/authStore'
@@ -560,108 +561,84 @@ function Analytics() {
               <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
                 <Col span={24}>
                   <Card 
-                    title="📝 访客签到情况统计" 
+                    title="📝 访客签到情况统计"
                     className="custom-card" 
                     loading={reportLoading}
                   >
-                    {/* 汇总数据 */}
-                    <Row gutter={16} style={{ marginBottom: '24px' }}>
-                      <Col xs={24} sm={8}>
-                        <Statistic
-                          title="总签到次数"
-                          value={checkinStats.total_checkins}
-                          prefix={<UserOutlined />}
-                        />
+                    {/* 签到率饼图 */}
+                    <Row gutter={16}>
+                      <Col xs={24} md={12}>
+                        <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+                          <h4>签到率统计</h4>
+                          <ResponsiveContainer width="100%" height={300}>
+                            <PieChart>
+                              <Pie
+                                data={[
+                                  { name: '已签到', value: checkinStats.historical_total_checkins || 0, fill: '#52c41a' },
+                                  { 
+                                    name: '未签到', 
+                                    value: Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.historical_total_checkins || 0)),
+                                    fill: '#d9d9d9' 
+                                  }
+                                ]}
+                                cx="50%"
+                                cy="50%"
+                                labelLine={false}
+                                label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(1)}%`}
+                                outerRadius={100}
+                                dataKey="value"
+                              >
+                              </Pie>
+                              <Tooltip formatter={(value) => `${value} 次`} />
+                              <Legend />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </div>
                       </Col>
-                      <Col xs={24} sm={8}>
-                        <Statistic
-                          title="签到访客人数"
-                          value={checkinStats.total_unique_visitors}
-                          prefix={<UserOutlined />}
-                        />
-                      </Col>
-                      <Col xs={24} sm={8}>
-                        <Statistic
-                          title="签到地点数"
-                          value={checkinStats.total_unique_locations}
-                          prefix={<EnvironmentOutlined />}
-                        />
+                      <Col xs={24} md={12}>
+                        <Row gutter={[16, 16]}>
+                          <Col span={24}>
+                            <Statistic
+                              title="总预约数"
+                              value={checkinStats.total_reservations || 0}
+                              prefix={<CalendarOutlined />}
+                              valueStyle={{ color: '#1890ff', fontSize: '32px' }}
+                            />
+                          </Col>
+                          <Col span={24}>
+                            <Statistic
+                              title="已签到数"
+                              value={checkinStats.historical_total_checkins || 0}
+                              prefix={<UserOutlined />}
+                              valueStyle={{ color: '#52c41a', fontSize: '28px' }}
+                            />
+                          </Col>
+                          <Col span={24}>
+                            <Statistic
+                              title="未签到数"
+                              value={Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.historical_total_checkins || 0))}
+                              prefix={<ClockCircleOutlined />}
+                              valueStyle={{ color: '#8c8c8c', fontSize: '24px' }}
+                            />
+                          </Col>
+                          <Col span={24}>
+                            <div style={{ 
+                              padding: '12px', 
+                              background: '#f0f5ff', 
+                              borderRadius: '4px',
+                              textAlign: 'center'
+                            }}>
+                              <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>签到率</div>
+                              <div style={{ fontSize: '24px', color: '#1890ff', fontWeight: 'bold' }}>
+                                {checkinStats.total_reservations > 0 
+                                  ? ((checkinStats.historical_total_checkins / checkinStats.total_reservations) * 100).toFixed(1)
+                                  : 0}%
+                              </div>
+                            </div>
+                          </Col>
+                        </Row>
                       </Col>
                     </Row>
-
-                    {/* 每日签到趋势 */}
-                    {checkinStats.daily_stats && checkinStats.daily_stats.length > 0 && (
-                      <div style={{ marginBottom: '24px' }}>
-                        <h4 style={{ marginBottom: '16px' }}>每日签到趋势</h4>
-                        <ResponsiveContainer width="100%" height={250}>
-                          <BarChart data={checkinStats.daily_stats}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="date" />
-                            <YAxis />
-                            <Tooltip />
-                            <Legend />
-                            <Bar 
-                              dataKey="checkin_count" 
-                              fill="#6b2c91" 
-                              name="签到次数" 
-                            />
-                            <Bar 
-                              dataKey="total_visitor_count" 
-                              fill="#4a9b8e" 
-                              name="访客总人数" 
-                            />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    {/* 地点签到排行 */}
-                    {checkinStats.location_stats && checkinStats.location_stats.length > 0 && (
-                      <div>
-                        <h4 style={{ marginBottom: '16px' }}>地点签到排行榜</h4>
-                        <div className="checkin-stats-table-container">
-                          <Table
-                            dataSource={checkinStats.location_stats.map((item, index) => ({
-                              ...item,
-                              key: index,
-                              rank: index + 1,
-                            }))}
-                            pagination={false}
-                            size="small"
-                            columns={[
-                              {
-                                title: '排名',
-                                dataIndex: 'rank',
-                                key: 'rank',
-                                width: 80,
-                                render: (rank) => (
-                                  <Tag color={rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? '#cd7f32' : 'default'}>
-                                    #{rank}
-                                  </Tag>
-                                ),
-                              },
-                              {
-                                title: '地点名称',
-                                dataIndex: 'location_name',
-                                key: 'location_name',
-                              },
-                              {
-                                title: '签到次数',
-                                dataIndex: 'checkin_count',
-                                key: 'checkin_count',
-                                render: (count) => <Tag color="blue">{count}</Tag>,
-                              },
-                              {
-                                title: '访客总人数',
-                                dataIndex: 'total_visitors',
-                                key: 'total_visitors',
-                                render: (count) => <Tag color="green">{count}</Tag>,
-                              },
-                            ]}
-                          />
-                        </div>
-                      </div>
-                    )}
                   </Card>
                 </Col>
               </Row>
