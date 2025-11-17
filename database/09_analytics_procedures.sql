@@ -19,55 +19,151 @@ CREATE PROCEDURE sp_predict_visitor_traffic(
 )
 BEGIN
     /*
-     * 访客流量预测算法
-     * 使用：简单移动平均 + 线性回归趋势
+     * 访客流量预测算法 v2.0
+     * 使用：霍尔特线性趋势模型（Holt's Linear Trend Method）
+     * 这是一种双指数平滑法，能够同时捕捉数据的水平和趋势
+     * 
+     * 参数：
+     * - α (alpha) = 0.3: 水平平滑参数，控制对最新观测值的响应速度
+     * - β (beta) = 0.1: 趋势平滑参数，控制对趋势变化的响应速度
+     * 
      * 输入：预测天数、地点ID（NULL表示全部）
-     * 输出：未来N天的预测流量
+     * 输出：未来N个周末的预测流量
      */
     
-    WITH daily_stats AS (
-        -- 统计每日访客数
+    DECLARE alpha DECIMAL(3,2) DEFAULT 0.3;  -- 水平平滑参数
+    DECLARE beta DECIMAL(3,2) DEFAULT 0.1;   -- 趋势平滑参数
+    
+    WITH historical_data AS (
+        -- 获取历史周末数据（过去12周）
         SELECT 
             visit_date,
             l.location_id,
             l.location_name,
-            COUNT(DISTINCT r.reservation_id) AS reservation_count,
             SUM(r.visitor_count) AS visitor_count,
-            DAYOFWEEK(visit_date) AS day_of_week
+            DAYOFWEEK(visit_date) AS day_of_week,
+            ROW_NUMBER() OVER (
+                PARTITION BY l.location_id, DAYOFWEEK(visit_date) 
+                ORDER BY visit_date
+            ) AS time_index
         FROM Reservations r
         JOIN Locations l ON r.location_id = l.location_id
         WHERE r.status IN ('approved', 'completed')
-          AND visit_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+          AND visit_date >= DATE_SUB(CURDATE(), INTERVAL 84 DAY)
+          AND DAYOFWEEK(visit_date) IN (1, 7)  -- 只要周末
           AND (p_location_id IS NULL OR l.location_id = p_location_id)
         GROUP BY visit_date, l.location_id, l.location_name
+        HAVING visitor_count > 0
     ),
-    weekly_avg AS (
-        -- 计算每周平均（移动平均）
+    exponential_smoothing AS (
+        -- 霍尔特线性趋势计算
+        -- Level: L_t = α * Y_t + (1-α) * (L_{t-1} + b_{t-1})
+        -- Trend: b_t = β * (L_t - L_{t-1}) + (1-β) * b_{t-1}
+        SELECT 
+            h1.location_id,
+            h1.location_name,
+            h1.visit_date,
+            h1.visitor_count AS actual_value,
+            h1.day_of_week,
+            h1.time_index,
+            -- 计算水平分量（Level）
+            CASE 
+                WHEN h1.time_index = 1 THEN h1.visitor_count
+                ELSE (
+                    SELECT 
+                        alpha * h1.visitor_count + 
+                        (1 - alpha) * (
+                            h2.visitor_count + 
+                            COALESCE(
+                                (SELECT (h3.visitor_count - h4.visitor_count) 
+                                 FROM historical_data h3
+                                 JOIN historical_data h4 
+                                   ON h3.location_id = h4.location_id 
+                                   AND h3.day_of_week = h4.day_of_week
+                                   AND h3.time_index = h4.time_index + 1
+                                 WHERE h3.location_id = h1.location_id
+                                   AND h3.day_of_week = h1.day_of_week
+                                   AND h3.time_index = h1.time_index - 1
+                                 LIMIT 1
+                                ), 
+                                0
+                            )
+                        )
+                    FROM historical_data h2
+                    WHERE h2.location_id = h1.location_id
+                      AND h2.day_of_week = h1.day_of_week
+                      AND h2.time_index = h1.time_index - 1
+                )
+            END AS level_component,
+            -- 计算趋势分量（Trend）
+            CASE 
+                WHEN h1.time_index <= 2 THEN 0
+                ELSE (
+                    SELECT 
+                        beta * (h1.visitor_count - h2.visitor_count) +
+                        (1 - beta) * COALESCE(
+                            (SELECT h3.visitor_count - h4.visitor_count
+                             FROM historical_data h3
+                             JOIN historical_data h4 
+                               ON h3.location_id = h4.location_id 
+                               AND h3.day_of_week = h4.day_of_week
+                               AND h3.time_index = h4.time_index + 1
+                             WHERE h3.location_id = h1.location_id
+                               AND h3.day_of_week = h1.day_of_week
+                               AND h3.time_index = h1.time_index - 1
+                             LIMIT 1
+                            ),
+                            0
+                        )
+                    FROM historical_data h2
+                    WHERE h2.location_id = h1.location_id
+                      AND h2.day_of_week = h1.day_of_week
+                      AND h2.time_index = h1.time_index - 1
+                )
+            END AS trend_component
+        FROM historical_data h1
+    ),
+    latest_components AS (
+        -- 获取每个地点+星期组合的最新水平和趋势
         SELECT 
             location_id,
             location_name,
             day_of_week,
-            AVG(visitor_count) AS avg_visitors,
-            COUNT(*) AS sample_count
-        FROM daily_stats
-        GROUP BY location_id, location_name, day_of_week
+            actual_value,
+            level_component,
+            trend_component,
+            time_index,
+            -- 计算加权平均（最近的数据权重更高）
+            AVG(level_component) OVER (
+                PARTITION BY location_id, day_of_week
+                ORDER BY time_index DESC
+                ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING
+            ) AS smoothed_level,
+            AVG(trend_component) OVER (
+                PARTITION BY location_id, day_of_week
+                ORDER BY time_index DESC
+                ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING
+            ) AS smoothed_trend
+        FROM exponential_smoothing
+        WHERE time_index >= (
+            SELECT MAX(time_index) - 2
+            FROM exponential_smoothing es2
+            WHERE es2.location_id = exponential_smoothing.location_id
+              AND es2.day_of_week = exponential_smoothing.day_of_week
+        )
     ),
-    trend_analysis AS (
-        -- 趋势分析（最近30天 vs 之前30天）
+    final_params AS (
+        -- 每个地点+星期的最终预测参数
         SELECT 
             location_id,
             location_name,
-            AVG(CASE 
-                WHEN visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) 
-                THEN visitor_count 
-            END) AS recent_avg,
-            AVG(CASE 
-                WHEN visit_date BETWEEN DATE_SUB(CURDATE(), INTERVAL 60 DAY) 
-                     AND DATE_SUB(CURDATE(), INTERVAL 31 DAY)
-                THEN visitor_count 
-            END) AS previous_avg
-        FROM daily_stats
-        GROUP BY location_id, location_name
+            day_of_week,
+            MAX(smoothed_level) AS final_level,
+            MAX(smoothed_trend) AS final_trend,
+            AVG(actual_value) AS avg_value,
+            STDDEV(actual_value) AS std_value
+        FROM latest_components
+        GROUP BY location_id, location_name, day_of_week
     ),
     future_dates AS (
         -- 生成未来30天的日期序列
@@ -84,43 +180,51 @@ BEGIN
         ) dates
     ),
     weekend_dates AS (
-        -- 只保留周六日（周日=1，周六=7）
+        -- 只保留周六日
         SELECT 
             future_date,
             DAYOFWEEK(future_date) AS day_of_week,
-            ROW_NUMBER() OVER (ORDER BY future_date) AS weekend_seq
+            ROW_NUMBER() OVER (ORDER BY future_date) AS weekend_seq,
+            ROW_NUMBER() OVER (PARTITION BY DAYOFWEEK(future_date) ORDER BY future_date) AS steps_ahead
         FROM future_dates
-        WHERE DAYOFWEEK(future_date) IN (1, 7)  -- 1=周日, 7=周六
+        WHERE DAYOFWEEK(future_date) IN (1, 7)
     ),
     predictions AS (
-        -- 为每个周末日期生成预测数据
+        -- 使用霍尔特模型预测
+        -- Forecast: F_{t+h} = L_t + h * b_t
         SELECT 
-            w.location_id,
-            w.location_name,
-            w.day_of_week,
+            fp.location_id,
+            fp.location_name,
             wd.future_date AS predicted_date,
-            wd.day_of_week AS predicted_day,
-            w.avg_visitors AS base_prediction,
-            COALESCE(t.recent_avg / NULLIF(t.previous_avg, 0), 1.0) AS trend_factor
+            wd.day_of_week,
+            wd.steps_ahead,
+            -- 霍尔特预测公式
+            GREATEST(
+                fp.final_level + (wd.steps_ahead * fp.final_trend),
+                fp.avg_value * 0.5  -- 下限：历史平均的50%
+            ) AS predicted_visitors,
+            fp.final_trend,
+            fp.std_value
         FROM weekend_dates wd
-        CROSS JOIN weekly_avg w
-        JOIN trend_analysis t ON w.location_id = t.location_id
+        CROSS JOIN final_params fp
         WHERE wd.weekend_seq <= p_days_ahead
-          AND wd.day_of_week = w.day_of_week
+          AND wd.day_of_week = fp.day_of_week
     )
-    -- 根据是否指定地点ID返回不同的结果
+    -- 返回最终预测结果
     SELECT 
         IF(p_location_id IS NULL, NULL, MAX(location_id)) AS location_id,
         IF(p_location_id IS NULL, '全部地点', MAX(location_name)) AS location_name,
         predicted_date,
         MAX(DAYNAME(predicted_date)) AS weekday,
-        SUM(ROUND(base_prediction * trend_factor)) AS predicted_visitors,
+        ROUND(SUM(predicted_visitors)) AS predicted_visitors,
         CASE 
-            WHEN AVG(trend_factor) > 1.2 THEN '上升趋势'
-            WHEN AVG(trend_factor) < 0.8 THEN '下降趋势'
+            WHEN AVG(final_trend) > 2 THEN '强劲上升'
+            WHEN AVG(final_trend) > 0.5 THEN '上升趋势'
+            WHEN AVG(final_trend) < -2 THEN '明显下降'
+            WHEN AVG(final_trend) < -0.5 THEN '下降趋势'
             ELSE '稳定'
         END AS trend,
-        ROUND((AVG(trend_factor) - 1) * 100, 1) AS growth_rate
+        ROUND(AVG(final_trend) * 100 / NULLIF(SUM(predicted_visitors), 0), 1) AS growth_rate
     FROM predictions
     GROUP BY 
         predicted_date,
