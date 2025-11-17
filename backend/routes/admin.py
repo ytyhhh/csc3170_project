@@ -455,7 +455,9 @@ def get_location_usage():
         from sqlalchemy import Integer, cast, or_
         query = db.session.query(
             Location.location_name,
+            Location.location_name_en,
             Location.building.label('category'),
+            Location.building_en,
             db.func.count(Reservation.reservation_id).label('reservation_count'),
             db.func.sum(
                 db.case(
@@ -485,8 +487,10 @@ def get_location_usage():
             query = query.filter(Reservation.visit_date <= end_date)
         
         query = query.group_by(
-            Location.location_name, 
-            Location.building
+            Location.location_name,
+            Location.location_name_en,
+            Location.building,
+            Location.building_en
         ).order_by(
             db.func.count(Reservation.reservation_id).desc()
         )
@@ -496,7 +500,9 @@ def get_location_usage():
         data = [
             {
                 'location_name': row.location_name,
+                'location_name_en': row.location_name_en,
                 'category': row.category,
+                'building_en': row.building_en,
                 'reservation_count': int(row.reservation_count or 0),
                 'approved_count': int(row.approved_count or 0),
                 'total_visitors': int(row.total_visitors or 0),

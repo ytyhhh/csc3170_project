@@ -14,6 +14,7 @@ import {
 import { analyticsAPI, adminAPI } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import { useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import dayjs from 'dayjs'
 import './Analytics.css'
@@ -24,6 +25,7 @@ const COLORS = ['#6b2c91', '#4a9b8e', '#ff6b6b', '#ffd93d', '#95e1d3']
 function Analytics() {
   const { user } = useAuthStore()
   const location = useLocation()
+  const { t, i18n } = useTranslation()
   const [loading, setLoading] = useState(true)
   const [hotspots, setHotspots] = useState([])
   const [predictions, setPredictions] = useState([])
@@ -92,7 +94,7 @@ function Analytics() {
       setHotspots(rankedHotspots)
     } catch (error) {
       console.error('获取热点失败:', error)
-      message.error('获取热门地点数据失败')
+      message.error(t('analytics.fetchHotspotsFailed'))
     }
   }
 
@@ -102,7 +104,7 @@ function Analytics() {
       setPredictions(response.data || [])
     } catch (error) {
       console.error('获取预测失败:', error)
-      message.error('获取流量预测数据失败')
+      message.error(t('analytics.fetchPredictionsFailed'))
     }
   }
 
@@ -112,27 +114,16 @@ function Analytics() {
       // 添加排名和推荐等级
       const recommendations = response.data || []
       const rankedRecommendations = recommendations.map((item, index) => {
-        // 根据分数确定推荐等级
-        let level = '推荐'
-        if (item.score >= 80) {
-          level = '强烈推荐'
-        } else if (item.score >= 60) {
-          level = '推荐'
-        } else {
-          level = '可选'
-        }
-        
         return {
           ...item,
           ranking: index + 1,
-          level: level,
           building: item.location_name, // 如果没有building字段，使用location_name
         }
       })
       setRecommendations(rankedRecommendations)
     } catch (error) {
       console.error('获取推荐失败:', error)
-      message.error('获取推荐数据失败')
+      message.error(t('analytics.fetchRecommendationsFailed'))
     } finally {
       setLoading(false)
     }
@@ -196,16 +187,38 @@ function Analytics() {
       setLocationUsage(usageResponse.data || [])
       setCheckinStats(checkinResponse.data || null)
     } catch (error) {
-      message.error('获取统计报表数据失败')
+      message.error(t('analytics.fetchReportsFailed'))
       console.error('获取统计报表失败:', error)
     } finally {
       setReportLoading(false)
     }
   }
 
+  // 翻译趋势文本
+  const translateTrend = (trendText) => {
+    if (trendText === '上升趋势') return t('analytics.predictions.trendUp')
+    if (trendText === '下降趋势') return t('analytics.predictions.trendDown')
+    if (trendText === '平稳趋势') return t('analytics.predictions.trendStable')
+    return trendText
+  }
+
+  // 翻译热度级别为火焰emoji
+  const translateHotness = (hotnessLevel) => {
+    if (!hotnessLevel) return '🔥'
+    
+    // 使用includes来支持不同格式的后端返回值
+    if (hotnessLevel.includes('超级热门')) return '🔥🔥🔥🔥🔥🔥'
+    if (hotnessLevel.includes('很热门')) return '🔥🔥🔥🔥🔥'
+    if (hotnessLevel.includes('热门')) return '🔥🔥🔥🔥'
+    if (hotnessLevel.includes('一般') || hotnessLevel.includes('普通')) return '🔥🔥🔥'
+    if (hotnessLevel.includes('较冷门') || hotnessLevel.includes('冷门')) return '🔥🔥'
+    
+    return '🔥'
+  }
+
   const hotspotColumns = [
     {
-      title: '排名',
+      title: t('analytics.hotspots.rank'),
       dataIndex: 'ranking',
       key: 'ranking',
       width: 80,
@@ -216,36 +229,40 @@ function Analytics() {
       ),
     },
     {
-      title: '地点名称',
+      title: t('analytics.hotspots.locationName'),
       dataIndex: 'location_name',
       key: 'location_name',
       render: (text, record) => (
         <div>
-          <div>{text}</div>
-          <div style={{ fontSize: 12, color: '#999' }}>{record.building}</div>
+          <div>{i18n.language === 'en' && record.location_name_en ? record.location_name_en : text}</div>
+          <div style={{ fontSize: 12, color: '#999' }}>
+            {i18n.language === 'en' && record.building_en ? record.building_en : record.building}
+          </div>
         </div>
       ),
     },
     {
-      title: '热度',
+      title: t('analytics.hotspots.trend'),
       dataIndex: 'hotness_level',
       key: 'hotness_level',
-      render: (level) => <Tag color="red">{level}</Tag>,
+      render: (level) => (
+        <span style={{ fontSize: '16px' }}>{translateHotness(level)}</span>
+      ),
     },
     {
-      title: '最近预约',
+      title: t('analytics.hotspots.recentBookings'),
       dataIndex: 'recent_bookings',
       key: 'recent_bookings',
-      render: (count) => <Statistic value={count} suffix="次" valueStyle={{ fontSize: 16 }} />,
+      render: (count) => <Statistic value={count} valueStyle={{ fontSize: 16 }} />,
     },
     {
-      title: '访客数',
+      title: t('analytics.hotspots.visitors'),
       dataIndex: 'recent_visitors',
       key: 'recent_visitors',
-      render: (count) => <Statistic value={count} suffix="人" valueStyle={{ fontSize: 16 }} />,
+      render: (count) => <Statistic value={count} valueStyle={{ fontSize: 16 }} />,
     },
     {
-      title: '市场占有率',
+      title: t('analytics.hotspots.marketShare'),
       dataIndex: 'market_share',
       key: 'market_share',
       render: (share) => `${share}%`,
@@ -254,7 +271,7 @@ function Analytics() {
 
   const recommendationColumns = [
     {
-      title: '排名',
+      title: t('analytics.recommendations.rank'),
       dataIndex: 'ranking',
       key: 'ranking',
       width: 80,
@@ -265,36 +282,35 @@ function Analytics() {
       ),
     },
     {
-      title: '推荐度',
+      title: t('analytics.recommendations.level'),
       dataIndex: 'level',
       key: 'level',
-      render: (level) => (
-        <Tag color={level === '强烈推荐' ? 'red' : level === '推荐' ? 'orange' : 'default'}>
-          {level}
-        </Tag>
-      ),
+      render: (level) => {
+        // 根据后端返回的中文值翻译
+        let translatedLevel = level;
+        let color = 'default';
+        
+        if (level === '强烈推荐') {
+          translatedLevel = t('analytics.recommendations.highlyRecommended');
+          color = 'red';
+        } else if (level === '推荐') {
+          translatedLevel = t('analytics.recommendations.recommended');
+          color = 'orange';
+        } else if (level === '可选') {
+          translatedLevel = t('analytics.recommendations.normal');
+          color = 'default';
+        }
+        
+        return <Tag color={color}>{translatedLevel}</Tag>;
+      },
     },
     {
-      title: '地点名称',
+      title: t('analytics.recommendations.locationName'),
       dataIndex: 'location_name',
       key: 'location_name',
-    },
-    {
-      title: '推荐原因',
-      dataIndex: 'reason',
-      key: 'reason',
-    },
-    {
-      title: '评分',
-      dataIndex: 'score',
-      key: 'score',
-      render: (score) => (
-        <Statistic 
-          value={score} 
-          precision={1} 
-          valueStyle={{ fontSize: 16, color: '#1890ff' }} 
-        />
-      ),
+      render: (text, record) => (
+        i18n.language === 'en' && record.location_name_en ? record.location_name_en : text
+      )
     },
   ]
 
@@ -302,19 +318,21 @@ function Analytics() {
   const chartData = predictions.slice(0, 6).map(p => {
     const date = p.date || ''
     const dateObj = dayjs(date)
-    const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+    const dayIndex = dateObj.day()
+    const weekdayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
     return {
       date: date.substring(5), // 只显示月-日
-      weekday: weekdays[dateObj.day()],
+      weekday: t(`date.weekdays.${weekdayKeys[dayIndex]}`),
       visitors: p.predicted_count || 0,
-      confidence: (p.confidence * 100).toFixed(1) + '%'
+      confidence: (p.confidence * 100).toFixed(1) + '%',
+      trend: p.trend || ''
     }
   })
 
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: '100px 0' }}>
-        <Spin size="large" tip="加载中..." />
+        <Spin size="large" tip={t('common.loading')} />
       </div>
     )
   }
@@ -328,10 +346,9 @@ function Analytics() {
             <Col span={12}>
               <Card>
                 <Statistic
-                  title="热门地点"
+                  title={t('analytics.hotspots.cardTitle')}
                   value={hotspots.length}
                   prefix={<FireOutlined />}
-                  suffix="个"
                   valueStyle={{ color: '#cf1322' }}
                 />
               </Card>
@@ -339,10 +356,9 @@ function Analytics() {
             <Col span={12}>
               <Card>
                 <Statistic
-                  title="推荐地点"
+                  title={t('analytics.recommendations.title')}
                   value={recommendations.length}
                   prefix={<EnvironmentOutlined />}
-                  suffix="个"
                   valueStyle={{ color: '#3f8600' }}
                 />
               </Card>
@@ -356,10 +372,9 @@ function Analytics() {
             <Col span={6}>
               <Card>
                 <Statistic
-                  title="活跃热门地点"
+                  title={t('analytics.hotspots.activeTitle')}
                   value={hotspots.length}
                   prefix={<FireOutlined />}
-                  suffix="个"
                   valueStyle={{ color: '#cf1322' }}
                 />
               </Card>
@@ -367,10 +382,9 @@ function Analytics() {
             <Col span={6}>
               <Card>
                 <Statistic
-                  title="近30天总预约"
+                  title={t('analytics.reports.totalReservations')}
                   value={statsData?.total_reservations || 0}
                   prefix={<CalendarOutlined />}
-                  suffix="次"
                   valueStyle={{ color: '#1890ff' }}
                 />
               </Card>
@@ -378,10 +392,9 @@ function Analytics() {
             <Col span={6}>
               <Card>
                 <Statistic
-                  title="近30天访客"
+                  title={t('analytics.reports.recentVisitors')}
                   value={statsData?.total_visitors || 0}
                   prefix={<UserOutlined />}
-                  suffix="人"
                   valueStyle={{ color: '#3f8600' }}
                 />
               </Card>
@@ -389,7 +402,7 @@ function Analytics() {
             <Col span={6}>
               <Card>
                 <Statistic
-                  title="预约批准率"
+                  title="Approval Rate"
                   value={statsData?.approval_rate || 0}
                   prefix={<RiseOutlined />}
                   suffix="%"
@@ -402,8 +415,8 @@ function Analytics() {
       </Row>
 
       <Tabs activeKey={activeTab} onChange={setActiveTab}>
-        <Tabs.TabPane tab={<span><FireOutlined />热门排行</span>} key="hotspots">
-          <Card title="🔥 最近7天热门地点排行榜" className="custom-card">
+        <Tabs.TabPane tab={<span><FireOutlined />{t('analytics.tabs.hotspots')}</span>} key="hotspots">
+          <Card title={t('analytics.hotspots.title')} className="custom-card">
             <div className="hotspot-table-wrapper">
               {hotspots.length > 0 ? (
                 <Table
@@ -414,15 +427,15 @@ function Analytics() {
                   scroll={{ x: 'max-content' }}
                 />
               ) : (
-                <Empty description="暂无热门地点数据" />
+                <Empty description={t('analytics.hotspots.noData')} />
               )}
             </div>
           </Card>
         </Tabs.TabPane>
 
         {isStaff && (
-          <Tabs.TabPane tab={<span><LineChartOutlined />流量预测</span>} key="predictions">
-          <Card title="📈 未来3个周末访客流量预测" className="custom-card">
+          <Tabs.TabPane tab={<span><LineChartOutlined />{t('analytics.tabs.predictions')}</span>} key="predictions">
+          <Card title={t('analytics.predictions.title')} className="custom-card">
             {chartData.length > 0 ? (
               <div className="prediction-chart-container">
                 <ResponsiveContainer width="100%" height={400}>
@@ -434,6 +447,7 @@ function Analytics() {
                       content={({ payload }) => {
                         if (payload && payload.length) {
                           const data = payload[0].payload
+                          const translatedTrend = translateTrend(data.trend)
                           return (
                             <div style={{ 
                               background: 'white', 
@@ -442,11 +456,11 @@ function Analytics() {
                               borderRadius: '4px'
                             }}>
                               <p><strong>{data.date} ({data.weekday})</strong></p>
-                              <p>预测访客: {data.visitors}人</p>
-                              <p>趋势: <Tag color={
+                              <p>{t('analytics.predictions.predictedVisitors')}: {data.visitors}{t('analytics.predictions.people')}</p>
+                              <p>{t('analytics.predictions.trend')}: <Tag color={
                                 data.trend === '上升趋势' ? 'green' : 
                                 data.trend === '下降趋势' ? 'red' : 'blue'
-                              }>{data.trend}</Tag></p>
+                              }>{translatedTrend}</Tag></p>
                             </div>
                           )
                         }
@@ -459,29 +473,29 @@ function Analytics() {
                       dataKey="visitors" 
                       stroke="#1890ff" 
                       strokeWidth={2}
-                      name="预测访客数"
+                      name={t('analytics.predictions.predictedCount')}
                       dot={{ r: 6 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
                 <div style={{ marginTop: 16, textAlign: 'center', color: '#666' }}>
-                  💡 预测基于过去90天的历史数据和趋势分析
+                  {t('analytics.predictions.hint')}
                 </div>
               </div>
             ) : (
-              <Empty description="暂无预测数据" />
+              <Empty description={t('analytics.predictions.noData')} />
             )}
           </Card>
         </Tabs.TabPane>
         )}
 
         {isStaff && (
-          <Tabs.TabPane tab={<span><BarChartOutlined />统计报表</span>} key="reports">
+          <Tabs.TabPane tab={<span><BarChartOutlined />{t('analytics.tabs.reports')}</span>} key="reports">
             <div className="stats-report-container">
               <Card className="custom-card" style={{ marginBottom: '24px' }}>
                 <Row gutter={16} align="middle">
                   <Col>
-                    <span style={{ marginRight: '8px' }}>时间范围：</span>
+                    <span style={{ marginRight: '8px' }}>Date Range:</span>
                   </Col>
                   <Col>
                     <RangePicker
@@ -497,7 +511,7 @@ function Analytics() {
               {/* 图表 */}
               <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
               <Col xs={24} lg={12}>
-                <Card title="访客趋势" className="custom-card" loading={reportLoading}>
+                <Card title={t('analytics.reports.visitorTrend')} className="custom-card" loading={reportLoading}>
                   {visitorStats.length > 0 ? (
                     <ResponsiveContainer width="100%" height={300}>
                       <LineChart data={visitorStats}>
@@ -510,26 +524,26 @@ function Analytics() {
                           type="monotone"
                           dataKey="visitor_count"
                           stroke="#6b2c91"
-                          name="访客数"
+                          name={t('analytics.hotspots.visitors')}
                           strokeWidth={2}
                         />
                         <Line
                           type="monotone"
                           dataKey="reservation_count"
                           stroke="#4a9b8e"
-                          name="预约数"
+                          name={t('analytics.hotspots.recentBookings')}
                           strokeWidth={2}
                         />
                       </LineChart>
                     </ResponsiveContainer>
                   ) : (
-                    <Empty description="暂无数据" style={{ padding: '60px 0' }} />
+                    <Empty description={t('common.noData')} style={{ padding: '60px 0' }} />
                   )}
                 </Card>
               </Col>
 
               <Col xs={24} lg={12}>
-                <Card title="地点使用分布" className="custom-card" loading={reportLoading}>
+                <Card title={t('analytics.reports.locationDistribution')} className="custom-card" loading={reportLoading}>
                   {locationUsage.length > 0 ? (
                     <ResponsiveContainer width="100%" height={300}>
                       <PieChart>
@@ -540,7 +554,10 @@ function Analytics() {
                           cx="50%"
                           cy="50%"
                           outerRadius={100}
-                          label={(entry) => `${entry.location_name} (${entry.reservation_count})`}
+                          label={(entry) => {
+                            const name = i18n.language === 'en' && entry.location_name_en ? entry.location_name_en : entry.location_name;
+                            return `${name} (${entry.reservation_count})`;
+                          }}
                         >
                           {locationUsage.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -550,7 +567,7 @@ function Analytics() {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <Empty description="暂无数据" style={{ padding: '60px 0' }} />
+                    <Empty description={t('common.noData')} style={{ padding: '60px 0' }} />
                   )}
                 </Card>
               </Col>
@@ -561,7 +578,7 @@ function Analytics() {
               <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
                 <Col span={24}>
                   <Card 
-                    title="📝 访客签到情况统计"
+                    title={t('analytics.reports.checkinStats')}
                     className="custom-card" 
                     loading={reportLoading}
                   >
@@ -569,14 +586,14 @@ function Analytics() {
                     <Row gutter={16}>
                       <Col xs={24} md={12}>
                         <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-                          <h4>签到率统计</h4>
+                          <h4>{t('analytics.reports.checkinRateStats')}</h4>
                           <ResponsiveContainer width="100%" height={300}>
                             <PieChart>
                               <Pie
                                 data={[
-                                  { name: '已签到', value: checkinStats.historical_total_checkins || 0, fill: '#52c41a' },
+                                  { name: t('analytics.reports.checkedIn'), value: checkinStats.historical_total_checkins || 0, fill: '#52c41a' },
                                   { 
-                                    name: '未签到', 
+                                    name: t('analytics.reports.notCheckedIn'), 
                                     value: Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.historical_total_checkins || 0)),
                                     fill: '#d9d9d9' 
                                   }
@@ -589,7 +606,7 @@ function Analytics() {
                                 dataKey="value"
                               >
                               </Pie>
-                              <Tooltip formatter={(value) => `${value} 次`} />
+                              <Tooltip />
                               <Legend />
                             </PieChart>
                           </ResponsiveContainer>
@@ -599,7 +616,7 @@ function Analytics() {
                         <Row gutter={[16, 16]}>
                           <Col span={24}>
                             <Statistic
-                              title="总预约数"
+                              title={t('analytics.reports.totalReservations')}
                               value={checkinStats.total_reservations || 0}
                               prefix={<CalendarOutlined />}
                               valueStyle={{ color: '#1890ff', fontSize: '32px' }}
@@ -607,7 +624,7 @@ function Analytics() {
                           </Col>
                           <Col span={24}>
                             <Statistic
-                              title="已签到数"
+                              title={t('analytics.reports.checkedIn')}
                               value={checkinStats.historical_total_checkins || 0}
                               prefix={<UserOutlined />}
                               valueStyle={{ color: '#52c41a', fontSize: '28px' }}
@@ -615,7 +632,7 @@ function Analytics() {
                           </Col>
                           <Col span={24}>
                             <Statistic
-                              title="未签到数"
+                              title={t('analytics.reports.notCheckedIn')}
                               value={Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.historical_total_checkins || 0))}
                               prefix={<ClockCircleOutlined />}
                               valueStyle={{ color: '#8c8c8c', fontSize: '24px' }}
@@ -628,7 +645,7 @@ function Analytics() {
                               borderRadius: '4px',
                               textAlign: 'center'
                             }}>
-                              <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>签到率</div>
+                              <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>{t('analytics.reports.checkinRate')}</div>
                               <div style={{ fontSize: '24px', color: '#1890ff', fontWeight: 'bold' }}>
                                 {checkinStats.total_reservations > 0 
                                   ? ((checkinStats.historical_total_checkins / checkinStats.total_reservations) * 100).toFixed(1)
@@ -648,8 +665,8 @@ function Analytics() {
         )}
 
         {isVisitor && (
-          <Tabs.TabPane tab={<span><RiseOutlined />个性推荐</span>} key="recommendations">
-          <Card title="⭐ 为您推荐的热门地点" className="custom-card">
+          <Tabs.TabPane tab={<span><RiseOutlined />{t('analytics.tabs.recommendations')}</span>} key="recommendations">
+          <Card title={t('analytics.recommendations.cardTitle')} className="custom-card">
             {recommendations.length > 0 ? (
               <Table
                 columns={recommendationColumns}
@@ -659,7 +676,7 @@ function Analytics() {
                 scroll={{ x: 'max-content' }}
               />
             ) : (
-              <Empty description="暂无推荐数据" />
+              <Empty description={t('analytics.recommendations.noData')} />
             )}
           </Card>
         </Tabs.TabPane>

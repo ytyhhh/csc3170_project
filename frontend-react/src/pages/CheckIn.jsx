@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Card, Button, message, Result, Descriptions, Alert, Tag, List, Empty, Spin } from 'antd'
 import { LoginOutlined, ScanOutlined, ClockCircleOutlined, EnvironmentOutlined } from '@ant-design/icons'
 import { checkinAPI } from '../services/api'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 
 function CheckIn() {
@@ -9,6 +10,7 @@ function CheckIn() {
   const [availableReservations, setAvailableReservations] = useState([])
   const [checkinResult, setCheckinResult] = useState(null)
   const [fetchingList, setFetchingList] = useState(true)
+  const { t } = useTranslation()
 
   useEffect(() => {
     fetchAvailableCheckins()
@@ -21,7 +23,7 @@ function CheckIn() {
       setAvailableReservations(response.data || [])
     } catch (error) {
       console.error('获取可签到预约失败:', error)
-      message.error('获取可签到预约失败')
+      message.error(t('checkin.fetchFailed'))
       setAvailableReservations([])
     } finally {
       setFetchingList(false)
@@ -32,12 +34,12 @@ function CheckIn() {
     setLoading(true)
     try {
       const response = await checkinAPI.checkin({ reservation_id: reservationId })
-      message.success(response.message || '✅ 签到成功！')
+      message.success(response.message || t('checkin.success'))
       setCheckinResult(response.data)
       // 重新获取可签到列表
       fetchAvailableCheckins()
     } catch (error) {
-      const errorMsg = error.response?.data?.message || '签到失败'
+      const errorMsg = error.response?.data?.message || t('checkin.failed')
       message.error(errorMsg)
     } finally {
       setLoading(false)
@@ -54,7 +56,7 @@ function CheckIn() {
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <ScanOutlined />
-            <span>访客签到</span>
+            <span>{t('checkin.title')}</span>
           </div>
         }
         className="custom-card"
@@ -62,12 +64,12 @@ function CheckIn() {
         {!checkinResult && (
           <>
             <Alert
-              message="签到说明"
+              message={t('checkin.instructions')}
               description={
                 <div>
-                  <p>1. 以下是您今天可以签到的预约</p>
-                  <p>2. 点击对应预约的"签到"按钮即可完成签到</p>
-                  <p>3. 每个预约只能签到一次</p>
+                  <p>{t('checkin.instruction1')}</p>
+                  <p>{t('checkin.instruction2')}</p>
+                  <p>{t('checkin.instruction3')}</p>
                 </div>
               }
               type="info"
@@ -77,11 +79,11 @@ function CheckIn() {
 
             {fetchingList ? (
               <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                <Spin size="large" tip="加载中..." />
+                <Spin size="large" tip={t('common.loading')} />
               </div>
             ) : availableReservations.length === 0 ? (
               <Empty
-                description="今天没有可签到的预约"
+                description={t('checkin.noReservations')}
                 style={{ padding: '60px 0' }}
               />
             ) : (
@@ -106,7 +108,7 @@ function CheckIn() {
                         loading={loading}
                         size="large"
                       >
-                        签到
+                        {t('checkin.checkinButton')}
                       </Button>,
                     ]}
                   >
@@ -130,11 +132,11 @@ function CheckIn() {
                             </span>
                           </div>
                           <div style={{ marginBottom: 8 }}>
-                            <Tag color="blue">预约ID: {item.reservation_id}</Tag>
-                            <Tag color="green">访客人数: {item.visitor_count}人</Tag>
+                            <Tag color="blue">{t('checkin.reservationId')}: {item.reservation_id}</Tag>
+                            <Tag color="green">{t('checkin.visitorCount')}: {item.visitor_count}{t('checkin.people')}</Tag>
                           </div>
                           <div style={{ color: '#666', fontSize: 13 }}>
-                            访问目的: {item.purpose}
+                            {t('checkin.purpose')}: {item.purpose}
                           </div>
                         </div>
                       }
@@ -149,31 +151,31 @@ function CheckIn() {
         {checkinResult && (
           <Result
             status="success"
-            title="签到成功！"
-            subTitle="欢迎您的到来"
+            title={t('checkin.successTitle')}
+            subTitle={t('checkin.welcomeMessage')}
             extra={
               <>
                 <Descriptions bordered column={1} style={{ marginTop: 16, marginBottom: 24 }}>
-                  <Descriptions.Item label="预约编号">
+                  <Descriptions.Item label={t('checkin.reservationNumber')}>
                     {checkinResult.reservation_id}
                   </Descriptions.Item>
-                  <Descriptions.Item label="访客姓名">
+                  <Descriptions.Item label={t('checkin.visitorName')}>
                     {checkinResult.visitor_name}
                   </Descriptions.Item>
-                  <Descriptions.Item label="访问地点">
+                  <Descriptions.Item label={t('checkin.location')}>
                     {checkinResult.location_name}
                   </Descriptions.Item>
-                  <Descriptions.Item label="预约时段">
+                  <Descriptions.Item label={t('checkin.timeSlot')}>
                     {checkinResult.visit_time_start} - {checkinResult.visit_time_end}
                   </Descriptions.Item>
-                  <Descriptions.Item label="签到时间">
+                  <Descriptions.Item label={t('checkin.checkinTime')}>
                     <Tag color="green">
                       {dayjs(checkinResult.checkin_time).format('YYYY-MM-DD HH:mm:ss')}
                     </Tag>
                   </Descriptions.Item>
                 </Descriptions>
                 <Button type="primary" onClick={handleReset} size="large">
-                  返回
+                  {t('checkin.return')}
                 </Button>
               </>
             }

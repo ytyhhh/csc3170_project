@@ -17,6 +17,8 @@ import {
 } from '@ant-design/icons'
 import { useAuthStore } from '../store/authStore'
 import { notificationsAPI } from '../services/api'
+import LanguageSwitcher from '../components/LanguageSwitcher'
+import { useTranslation } from 'react-i18next'
 import './DashboardLayout.css'
 
 const { Header, Sider, Content } = Layout
@@ -27,6 +29,14 @@ function DashboardLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, logout } = useAuthStore()
+  const { t, i18n } = useTranslation()
+
+  // 确保非visitor用户始终使用中文
+  useEffect(() => {
+    if (user && user.role !== 'visitor') {
+      i18n.changeLanguage('zh')
+    }
+  }, [user, i18n])
 
   // 响应式侧边栏 - 小屏幕自动收起
   useEffect(() => {
@@ -83,11 +93,20 @@ function DashboardLayout() {
     navigate('/')
   }
 
+  const getRoleText = (role) => {
+    const roleMap = {
+      'visitor': '访客',
+      'admin': '管理员',
+      'staff': '员工'
+    }
+    return roleMap[role] || role
+  }
+
   const userMenuItems = [
     {
       key: 'profile',
       icon: <UserOutlined />,
-      label: '个人信息',
+      label: `${user?.username} (${getRoleText(user?.role)})`,
     },
     {
       type: 'divider',
@@ -95,7 +114,7 @@ function DashboardLayout() {
     {
       key: 'logout',
       icon: <LogoutOutlined />,
-      label: '退出登录',
+      label: t('nav.logout'),
       onClick: handleLogout,
     },
   ]
@@ -104,37 +123,37 @@ function DashboardLayout() {
     {
       key: '/dashboard',
       icon: <DashboardOutlined />,
-      label: '仪表板',
+      label: t('nav.dashboard'),
     },
     {
       key: '/dashboard/reservations',
       icon: <CalendarOutlined />,
-      label: '我的预约',
+      label: t('nav.myReservations'),
     },
     {
       key: '/dashboard/reservations/create',
       icon: <PlusCircleOutlined />,
-      label: '创建预约',
+      label: t('nav.createReservation'),
     },
     {
       key: '/dashboard/checkin',
       icon: <ScanOutlined />,
-      label: '访客签到',
+      label: t('nav.checkin'),
     },
     {
       key: '/dashboard/locations',
       icon: <EnvironmentOutlined />,
-      label: '地点列表',
+      label: t('nav.locations'),
     },
     {
       key: '/dashboard/analytics',
       icon: <LineChartOutlined />,
-      label: '数据分析',
+      label: t('nav.analytics'),
     },
     {
       key: '/dashboard/notifications',
       icon: <BellOutlined />,
-      label: '通知中心',
+      label: t('nav.notifications'),
     },
   ]
 
@@ -142,40 +161,40 @@ function DashboardLayout() {
     {
       key: '/dashboard',
       icon: <DashboardOutlined />,
-      label: '仪表板',
+      label: t('nav.dashboard'),
     },
     {
       key: '/dashboard/locations',
       icon: <EnvironmentOutlined />,
-      label: '地点列表',
+      label: t('nav.locations'),
     },
     {
       key: '/dashboard/analytics',
       icon: <LineChartOutlined />,
-      label: '数据分析',
+      label: t('nav.analytics'),
     },
     {
       key: '/dashboard/notifications',
       icon: <BellOutlined />,
-      label: '通知中心',
+      label: t('nav.notifications'),
     },
     {
       type: 'divider',
     },
     {
       key: 'admin',
-      label: '管理功能',
+      label: t('nav.adminGroup'),
       type: 'group',
     },
     {
       key: '/dashboard/admin/reservations',
       icon: <TeamOutlined />,
-      label: '预约管理',
+      label: t('nav.adminReservations'),
     },
     {
       key: '/dashboard/admin/blacklist',
       icon: <UserDeleteOutlined />,
-      label: '黑名单管理',
+      label: t('nav.blacklist'),
     },
   ]
 
@@ -214,6 +233,7 @@ function DashboardLayout() {
                 onClick={() => navigate('/dashboard/notifications')}
               />
             </Badge>
+            <LanguageSwitcher />
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
               <div className="user-info">
                 <Avatar icon={<UserOutlined />} />

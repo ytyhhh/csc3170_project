@@ -2,16 +2,23 @@ import { useEffect, useState } from 'react'
 import { Card, List, Badge, Button, Empty, Tag, message } from 'antd'
 import { BellOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import { notificationsAPI } from '../services/api'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import 'dayjs/locale/zh-cn'
+import 'dayjs/locale/en'
 
 dayjs.extend(relativeTime)
-dayjs.locale('zh-cn')
 
 function Notifications() {
   const [loading, setLoading] = useState(false)
   const [notifications, setNotifications] = useState([])
+  const { t, i18n } = useTranslation()
+
+  // 根据当前语言设置dayjs locale
+  useEffect(() => {
+    dayjs.locale(i18n.language === 'en' ? 'en' : 'zh-cn')
+  }, [i18n.language])
 
   useEffect(() => {
     fetchNotifications()
@@ -24,7 +31,7 @@ function Notifications() {
       const data = Array.isArray(response.data) ? response.data : (response.data?.items || [])
       setNotifications(data)
     } catch (error) {
-      message.error('获取通知失败')
+      message.error(t('notifications.fetchFailed'))
       setNotifications([])
     } finally {
       setLoading(false)
@@ -37,9 +44,9 @@ function Notifications() {
       setNotifications(notifications.map(n =>
         n.notification_id === notificationId ? { ...n, is_read: 1 } : n
       ))
-      message.success('已标记为已读')
+      message.success(t('notifications.markReadSuccess'))
     } catch (error) {
-      message.error('操作失败')
+      message.error(t('common.error'))
     }
   }
 
@@ -47,9 +54,9 @@ function Notifications() {
     try {
       await notificationsAPI.markAllAsRead()
       setNotifications(notifications.map(n => ({ ...n, is_read: 1 })))
-      message.success('已全部标记为已读')
+      message.success(t('notifications.markAllReadSuccess'))
     } catch (error) {
-      message.error('操作失败')
+      message.error(t('common.error'))
     }
   }
 
@@ -71,7 +78,7 @@ function Notifications() {
           <span>
             <Badge count={unreadCount} offset={[10, 0]}>
               <BellOutlined style={{ marginRight: '8px' }} />
-              通知中心
+              {t('notifications.title')}
             </Badge>
           </span>
         }
@@ -83,13 +90,13 @@ function Notifications() {
               icon={<CheckCircleOutlined />}
               onClick={handleMarkAllAsRead}
             >
-              全部标记为已读
+              {t('notifications.markAllRead')}
             </Button>
           )
         }
       >
         {notifications.length === 0 ? (
-          <Empty description="暂无通知" />
+          <Empty description={t('notifications.noNotifications')} />
         ) : (
           <List
             itemLayout="horizontal"
@@ -98,7 +105,7 @@ function Notifications() {
             pagination={{
               pageSize: 10,
               showSizeChanger: false,
-              showTotal: (total) => `共 ${total} 条通知`,
+              showTotal: (total) => t('notifications.total', { count: total }),
             }}
             renderItem={(item) => (
               <List.Item
@@ -117,7 +124,7 @@ function Notifications() {
                       size="small"
                       onClick={() => handleMarkAsRead(item.notification_id)}
                     >
-                      标记已读
+                      {t('notifications.markAsRead')}
                     </Button>
                   ),
                 ]}
@@ -130,7 +137,7 @@ function Notifications() {
                         {item.title}
                       </span>
                       {!item.is_read && <Badge status="processing" />}
-                      {item.is_read && <Tag color="default" style={{ fontSize: '10px' }}>已读</Tag>}
+                      {item.is_read && <Tag color="default" style={{ fontSize: '10px' }}>{t('notifications.read')}</Tag>}
                     </div>
                   }
                   description={

@@ -4,6 +4,7 @@ import { EnvironmentOutlined, ClockCircleOutlined, TeamOutlined, PlusOutlined, E
 import { useNavigate } from 'react-router-dom'
 import { locationsAPI } from '../services/api'
 import { useAuthStore } from '../store/authStore'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 import './Locations.css'
 
@@ -22,9 +23,24 @@ function Locations() {
   const [form] = Form.useForm()
   const navigate = useNavigate()
   const { user } = useAuthStore()
+  const { t, i18n } = useTranslation()
   const isAdmin = user?.role === 'admin'
   const isStaff = user?.role === 'staff'
   const isVisitor = user?.role === 'visitor'
+
+  // 根据当前语言获取地点名称
+  const getLocationName = (location) => {
+    return i18n.language === 'en' && location.location_name_en 
+      ? location.location_name_en 
+      : location.location_name
+  }
+
+  // 根据当前语言获取建筑名称
+  const getBuildingName = (location) => {
+    return i18n.language === 'en' && location.building_en 
+      ? location.building_en 
+      : location.building
+  }
 
   useEffect(() => {
     fetchLocations()
@@ -54,11 +70,16 @@ function Locations() {
       filtered = filtered.filter(loc => loc.category === categoryFilter)
     }
 
-    // 按搜索文本过滤
+    // 按搜索文本过滤（支持中英文搜索）
     if (searchText) {
+      const searchLower = searchText.toLowerCase()
       filtered = filtered.filter(loc =>
-        loc.location_name.toLowerCase().includes(searchText.toLowerCase()) ||
-        loc.description?.toLowerCase().includes(searchText.toLowerCase())
+        loc.location_name.toLowerCase().includes(searchLower) ||
+        loc.location_name_en?.toLowerCase().includes(searchLower) ||
+        loc.building.toLowerCase().includes(searchLower) ||
+        loc.building_en?.toLowerCase().includes(searchLower) ||
+        loc.description?.toLowerCase().includes(searchLower) ||
+        loc.description_en?.toLowerCase().includes(searchLower)
       )
     }
 
@@ -75,9 +96,9 @@ function Locations() {
 
   const getStatusTag = (isAvailable) => {
     return isAvailable ? (
-      <Tag color="green">可用</Tag>
+      <Tag color="green">{t('locations.available')}</Tag>
     ) : (
-      <Tag color="red">不可用</Tag>
+      <Tag color="red">{t('locations.unavailable')}</Tag>
     )
   }
 
@@ -140,7 +161,7 @@ function Locations() {
         <div className="locations-filters">
           <Card className="custom-card">
             <Search
-              placeholder="搜索地点名称或描述..."
+              placeholder={t('locations.searchPlaceholder')}
               size="large"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
@@ -188,11 +209,11 @@ function Locations() {
                         <Button
                           type="link"
                           icon={<PlusOutlined />}
-                          onClick={() => handleReserve(location.location_id)}
-                        >
-                          预约此地点
-                        </Button>
-                      ]
+                        onClick={() => handleReserve(location.location_id)}
+                      >
+                        {t('locations.makeReservation')}
+                      </Button>
+                    ]
                     : []
                 }
               >
@@ -201,7 +222,7 @@ function Locations() {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span>
                         <EnvironmentOutlined style={{ marginRight: '8px' }} />
-                        {location.location_name}
+                        {getLocationName(location)}
                       </span>
                       {getStatusTag(location.is_available)}
                     </div>
@@ -209,10 +230,10 @@ function Locations() {
                   description={
                     <div className="location-details">
                       <div className="location-info">
-                        <ClockCircleOutlined /> 公休日 09:00-18:00
+                        <ClockCircleOutlined /> {t('locations.publicHolidays')} 09:00-18:00
                       </div>
                       <div className="location-info">
-                        <TeamOutlined /> 容量: {location.capacity} 人
+                        <TeamOutlined /> {t('locations.capacity')}: {location.capacity} {t('locations.people')}
                       </div>
                     </div>
                   }

@@ -73,10 +73,13 @@ class Location(db.Model):
     
     location_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     location_name = db.Column(db.String(100), nullable=False)
+    location_name_en = db.Column(db.String(100))  # 英文名称
     building = db.Column(db.String(50), nullable=False)
+    building_en = db.Column(db.String(50))  # 建筑英文名称
     floor = db.Column(db.String(10))
     capacity = db.Column(db.Integer, default=50, nullable=False)
     description = db.Column(db.Text)
+    description_en = db.Column(db.Text)  # 英文描述
     is_available = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
@@ -88,10 +91,13 @@ class Location(db.Model):
         return {
             'location_id': self.location_id,
             'location_name': self.location_name,
+            'location_name_en': self.location_name_en,
             'building': self.building,
+            'building_en': self.building_en,
             'floor': self.floor,
             'capacity': self.capacity,
             'description': self.description,
+            'description_en': self.description_en,
             'is_available': self.is_available,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
@@ -159,6 +165,8 @@ class Reservation(db.Model):
             if self.location:
                 location_data = self.location.to_dict()
                 data['location_name'] = location_data.get('location_name')
+                data['location_name_en'] = location_data.get('location_name_en')
+                data['building_en'] = location_data.get('building_en')
                 data['location'] = location_data  # 保留完整对象
             
             # 保留其他关系

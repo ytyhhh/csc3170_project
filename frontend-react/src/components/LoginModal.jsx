@@ -77,7 +77,7 @@ function LoginModal({ onClose, onSuccess, onSwitchToRegister, showToast }) {
         <div className="link-text" style={{ marginTop: '15px', fontSize: '0.85em', color: '#999' }}>
           管理员：admin_test / admin123<br />
           员工：staff_test / admin123<br />
-          访客：liu_parent / visitor123
+          访客：liu_parent / password123
         </div>
       </div>
     </div>

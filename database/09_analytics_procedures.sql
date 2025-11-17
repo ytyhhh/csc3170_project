@@ -359,7 +359,9 @@ BEGIN
         SELECT 
             l.location_id,
             l.location_name,
+            l.location_name_en,
             l.building,
+            l.building_en,
             l.capacity,
             l.is_available,
             COUNT(DISTINCT r.reservation_id) AS total_reservations,
@@ -376,7 +378,7 @@ BEGIN
             AND r.status IN ('approved', 'completed')
             AND r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
         WHERE l.is_available = TRUE
-        GROUP BY l.location_id, l.location_name, l.building, l.capacity, l.is_available
+        GROUP BY l.location_id, l.location_name, l.location_name_en, l.building, l.building_en, l.capacity, l.is_available
     ),
     user_preferences AS (
         -- 用户历史偏好
@@ -394,7 +396,9 @@ BEGIN
         SELECT 
             p.location_id,
             p.location_name,
+            p.location_name_en,
             p.building,
+            p.building_en,
             p.capacity,
             p.total_reservations,
             p.total_visitors,
@@ -413,7 +417,9 @@ BEGIN
     SELECT 
         location_id,
         location_name,
+        location_name_en,
         building,
+        building_en,
         capacity,
         total_reservations,
         total_visitors,
@@ -526,7 +532,9 @@ BEGIN
     SELECT 
         l.location_id,
         l.location_name,
+        l.location_name_en,
         l.building,
+        l.building_en,
         l.is_available,
         COUNT(DISTINCT r.reservation_id) AS recent_bookings,
         SUM(r.visitor_count) AS recent_visitors,
@@ -537,9 +545,9 @@ BEGIN
                AND status IN ('approved', 'completed')), 
         2) AS market_share,
         CASE 
-            WHEN COUNT(*) >= 20 THEN '🔥🔥🔥 超级热门'
-            WHEN COUNT(*) >= 10 THEN '🔥🔥 很热门'
-            WHEN COUNT(*) >= 5 THEN '🔥 热门'
+            WHEN COUNT(*) >= 20 THEN '超级热门'
+            WHEN COUNT(*) >= 10 THEN '很热门'
+            WHEN COUNT(*) >= 5 THEN '热门'
             ELSE '普通'
         END AS hotness_level,
         RANK() OVER (ORDER BY COUNT(*) DESC) AS ranking
@@ -547,7 +555,7 @@ BEGIN
     LEFT JOIN Reservations r ON l.location_id = r.location_id
         AND r.visit_date >= DATE_SUB(CURDATE(), INTERVAL p_time_window_days DAY)
         AND r.status IN ('approved', 'completed')
-    GROUP BY l.location_id, l.location_name, l.building, l.is_available
+    GROUP BY l.location_id, l.location_name, l.location_name_en, l.building, l.building_en, l.is_available
     HAVING recent_bookings > 0
     ORDER BY recent_bookings DESC, recent_visitors DESC
     LIMIT 10;

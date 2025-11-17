@@ -11,6 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { reservationsAPI, adminAPI } from '../services/api'
 import { useAuthStore } from '../store/authStore'
+import { useTranslation } from 'react-i18next'
 import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import dayjs from 'dayjs'
 import './Dashboard.css'
@@ -29,6 +30,7 @@ function Dashboard() {
   const [locationDistributionData, setLocationDistributionData] = useState([])
   const navigate = useNavigate()
   const { user } = useAuthStore()
+  const { t } = useTranslation()
   
   // 判断是否为管理员或员工
   const isStaffOrAdmin = user?.role === 'admin' || user?.role === 'staff'
@@ -115,7 +117,7 @@ function Dashboard() {
   return (
     <div className="fade-in page-container">
       <h1 style={{ marginBottom: '24px' }}>
-        欢迎回来，{user?.username}！
+        {t('common.welcome')}, {user?.username}！
       </h1>
 
       {/* 统计卡片 */}
@@ -123,7 +125,7 @@ function Dashboard() {
         <Col xs={24} sm={12} lg={6}>
           <Card className="custom-card">
             <Statistic
-              title="总预约数"
+              title={t('dashboard.stats.totalReservations')}
               value={stats.total}
               prefix={<CalendarOutlined />}
               valueStyle={{ color: '#6b2c91' }}
@@ -133,7 +135,7 @@ function Dashboard() {
         <Col xs={24} sm={12} lg={6}>
           <Card className="custom-card">
             <Statistic
-              title="待审批"
+              title={t('dashboard.stats.pendingApproval')}
               value={stats.pending}
               prefix={<ClockCircleOutlined />}
               valueStyle={{ color: '#faad14' }}
@@ -143,7 +145,7 @@ function Dashboard() {
         <Col xs={24} sm={12} lg={6}>
           <Card className="custom-card">
             <Statistic
-              title="已批准"
+              title={t('dashboard.stats.approvedReservations')}
               value={stats.approved}
               prefix={<CheckCircleOutlined />}
               valueStyle={{ color: '#52c41a' }}
@@ -153,7 +155,7 @@ function Dashboard() {
         <Col xs={24} sm={12} lg={6}>
           <Card className="custom-card">
             <Statistic
-              title="已完成"
+              title={t('dashboard.stats.completedReservations')}
               value={stats.completed}
               prefix={<EnvironmentOutlined />}
               valueStyle={{ color: '#1890ff' }}
@@ -164,7 +166,7 @@ function Dashboard() {
 
       {/* 快速操作 */}
       <Card
-        title="快速操作"
+        title={t('dashboard.quickActions')}
         className="custom-card"
         style={{ marginBottom: '24px' }}
       >
@@ -180,7 +182,7 @@ function Dashboard() {
                   block
                   onClick={() => navigate('/dashboard/reservations/create')}
                 >
-                  创建新预约
+                  {t('dashboard.createReservation')}
                 </Button>
               </Col>
               <Col xs={24} sm={12} md={8}>
@@ -190,7 +192,7 @@ function Dashboard() {
                   block
                   onClick={() => navigate('/dashboard/locations')}
                 >
-                  浏览地点
+                  {t('dashboard.viewLocations')}
                 </Button>
               </Col>
               <Col xs={24} sm={12} md={8}>
@@ -200,7 +202,7 @@ function Dashboard() {
                   block
                   onClick={() => navigate('/dashboard/reservations')}
                 >
-                  我的预约
+                  {t('dashboard.myReservations')}
                 </Button>
               </Col>
             </>
@@ -222,7 +224,7 @@ function Dashboard() {
                       : '/dashboard/admin/reservations'                  // 没有待处理时显示所有
                   )}
                 >
-                  {stats.pending > 0 ? `待处理 (${stats.pending})` : '预约管理'}
+                  {stats.pending > 0 ? `${t('dashboard.stats.pendingApproval')} (${stats.pending})` : t('nav.adminReservations')}
                 </Button>
               </Col>
               <Col xs={24} sm={12} md={8}>
@@ -232,7 +234,7 @@ function Dashboard() {
                   block
                   onClick={() => navigate('/dashboard/analytics', { state: { activeTab: 'reports' } })}
                 >
-                  统计报表
+                  {t('dashboard.reports')}
                 </Button>
               </Col>
               <Col xs={24} sm={12} md={8}>
@@ -242,7 +244,7 @@ function Dashboard() {
                   block
                   onClick={() => navigate('/dashboard/locations')}
                 >
-                  浏览地点
+                  {t('dashboard.viewLocations')}
                 </Button>
               </Col>
             </>
@@ -264,7 +266,7 @@ function Dashboard() {
                       : '/dashboard/admin/reservations'                  // 没有待处理时显示所有
                   )}
                 >
-                  {stats.pending > 0 ? `待处理 (${stats.pending})` : '预约管理'}
+                  {stats.pending > 0 ? `${t('dashboard.stats.pendingApproval')} (${stats.pending})` : t('nav.adminReservations')}
                 </Button>
               </Col>
               <Col xs={24} sm={12} md={8}>
@@ -274,7 +276,7 @@ function Dashboard() {
                   block
                   onClick={() => navigate('/dashboard/analytics', { state: { activeTab: 'reports' } })}
                 >
-                  统计报表
+                  {t('dashboard.reports')}
                 </Button>
               </Col>
               <Col xs={24} sm={12} md={8}>
@@ -284,7 +286,7 @@ function Dashboard() {
                   block
                   onClick={() => navigate('/dashboard/locations')}
                 >
-                  地点管理
+                  {t('dashboard.viewLocations')}
                 </Button>
               </Col>
             </>
@@ -296,7 +298,7 @@ function Dashboard() {
       {isStaffOrAdmin && (
         <Row gutter={[16, 16]} style={{ marginTop: '24px' }}>
           <Col xs={24} lg={12}>
-            <Card title="周末访客趋势" className="custom-card">
+            <Card title={t('dashboard.visitorTrend')} className="custom-card">
               {visitorTrendData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={300}>
                   <LineChart data={visitorTrendData}>
@@ -311,13 +313,13 @@ function Dashboard() {
                 </ResponsiveContainer>
               ) : (
                 <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
-                  暂无数据
+                  {t('dashboard.noRecentReservations')}
                 </div>
               )}
             </Card>
           </Col>
           <Col xs={24} lg={12}>
-            <Card title="地点使用分布" className="custom-card">
+            <Card title={t('dashboard.locationDistribution')} className="custom-card">
               {locationDistributionData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
@@ -340,7 +342,7 @@ function Dashboard() {
                 </ResponsiveContainer>
               ) : (
                 <div style={{ textAlign: 'center', padding: '60px 0', color: '#999' }}>
-                  暂无数据
+                  {t('dashboard.noRecentReservations')}
                 </div>
               )}
             </Card>

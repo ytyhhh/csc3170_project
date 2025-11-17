@@ -3,6 +3,7 @@ import { Card, Form, Select, DatePicker, TimePicker, InputNumber, Input, Button,
 import { CalendarOutlined } from '@ant-design/icons'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { reservationsAPI, locationsAPI } from '../services/api'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 
 const { Option } = Select
@@ -16,6 +17,28 @@ function CreateReservation() {
   const navigate = useNavigate()
   const location = useLocation()
   const preselectedLocationId = location.state?.locationId
+  const { t, i18n } = useTranslation()
+
+  // 根据当前语言获取地点名称
+  const getLocationName = (loc) => {
+    return i18n.language === 'en' && loc.location_name_en 
+      ? loc.location_name_en 
+      : loc.location_name
+  }
+
+  // 根据当前语言获取建筑名称
+  const getBuildingName = (loc) => {
+    return i18n.language === 'en' && loc.building_en 
+      ? loc.building_en 
+      : loc.building
+  }
+
+  // 根据当前语言获取描述
+  const getDescription = (loc) => {
+    return i18n.language === 'en' && loc.description_en 
+      ? loc.description_en 
+      : loc.description
+  }
 
   useEffect(() => {
     fetchLocations()
@@ -37,7 +60,7 @@ function CreateReservation() {
       const response = await locationsAPI.getLocations({ status: 'available' })
       setLocations(response.data || [])
     } catch (error) {
-      message.error('获取地点列表失败')
+      message.error(t('locations.fetchFailed') || '获取地点列表失败')
     }
   }
 
@@ -59,10 +82,10 @@ function CreateReservation() {
       }
 
       await reservationsAPI.createReservation(data)
-      message.success('预约创建成功！')
+      message.success(t('createReservation.createSuccess'))
       navigate('/dashboard/reservations')
     } catch (error) {
-      message.error(error.message || '创建预约失败')
+      message.error(error.message || t('createReservation.createFailed'))
     } finally {
       setLoading(false)
     }
@@ -93,7 +116,7 @@ function CreateReservation() {
         title={
           <span>
             <CalendarOutlined style={{ marginRight: '8px' }} />
-            创建新预约
+            {t('createReservation.title')}
           </span>
         }
         className="custom-card"
@@ -107,7 +130,7 @@ function CreateReservation() {
           marginBottom: '24px'
         }}>
           <p style={{ margin: 0, color: '#0050b3' }}>
-            <strong>📌 预约须知：</strong>仅开放公休日（周六、周日）预约，开放时间为 09:00-18:00
+            <strong>📌 {t('createReservation.notice')}：</strong>{t('createReservation.noticeContent')}
           </p>
         </div>
         
@@ -121,11 +144,11 @@ function CreateReservation() {
         >
           <Form.Item
             name="location_id"
-            label="访问地点"
-            rules={[{ required: true, message: '请选择访问地点' }]}
+            label={t('createReservation.location')}
+            rules={[{ required: true, message: t('createReservation.locationRequired') }]}
           >
             <Select
-              placeholder="请选择地点"
+              placeholder={t('createReservation.selectLocation')}
               size="large"
               onChange={handleLocationChange}
               showSearch
@@ -133,9 +156,9 @@ function CreateReservation() {
                 option.children.toLowerCase().includes(input.toLowerCase())
               }
             >
-              {locations.map(location => (
-                <Option key={location.location_id} value={location.location_id}>
-                  {location.location_name}
+              {locations.map(loc => (
+                <Option key={loc.location_id} value={loc.location_id}>
+                  {getLocationName(loc)}
                 </Option>
               ))}
             </Select>
@@ -150,21 +173,21 @@ function CreateReservation() {
             }}>
               <Row gutter={[16, 8]}>
                 <Col xs={24} sm={12}>
-                  <p><strong>建筑：</strong>{selectedLocation.building}</p>
-                  <p><strong>容量：</strong>{selectedLocation.capacity} 人</p>
+                  <p><strong>{t('locations.building')}：</strong>{getBuildingName(selectedLocation)}</p>
+                  <p><strong>{t('locations.capacity')}：</strong>{selectedLocation.capacity} {t('locations.people')}</p>
                 </Col>
                 <Col xs={24} sm={12}>
-                  <p><strong>开放时间：</strong>公休日 09:00-18:00</p>
-                  <p><strong>状态：</strong>
+                  <p><strong>{t('locations.openingHours')}：</strong>{t('locations.publicHolidays')} 09:00-18:00</p>
+                  <p><strong>{t('locations.status')}：</strong>
                     <span style={{ color: selectedLocation.is_available ? '#52c41a' : '#999' }}>
-                      {selectedLocation.is_available ? '可用' : '不可用'}
+                      {selectedLocation.is_available ? t('locations.available') : t('locations.unavailable')}
                     </span>
                   </p>
                 </Col>
               </Row>
-              {selectedLocation.description && (
+              {(selectedLocation.description || selectedLocation.description_en) && (
                 <p style={{ marginTop: '8px' }}>
-                  <strong>描述：</strong>{selectedLocation.description}
+                  <strong>{t('locations.description')}：</strong>{getDescription(selectedLocation)}
                 </p>
               )}
             </div>
@@ -172,8 +195,8 @@ function CreateReservation() {
 
           <Form.Item
             name="visit_date"
-            label="访问日期"
-            rules={[{ required: true, message: '请选择访问日期' }]}
+            label={t('createReservation.visitDate')}
+            rules={[{ required: true, message: t('createReservation.dateRequired') }]}
           >
             <DatePicker
               style={{ width: '100%' }}
@@ -187,9 +210,9 @@ function CreateReservation() {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="start_time"
-                label="开始时间"
+                label={t('createReservation.startTime')}
                 rules={[
-                  { required: true, message: '请选择开始时间' },
+                  { required: true, message: t('createReservation.startTimeRequired') },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (!value) return Promise.resolve()
@@ -213,9 +236,9 @@ function CreateReservation() {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="end_time"
-                label="结束时间"
+                label={t('createReservation.endTime')}
                 rules={[
-                  { required: true, message: '请选择结束时间' },
+                  { required: true, message: t('createReservation.endTimeRequired') },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (!value) return Promise.resolve()
@@ -244,7 +267,7 @@ function CreateReservation() {
 
           <Form.Item
             name="visitor_count"
-            label="访客人数"
+            label={t('createReservation.visitorCount')}
             rules={[
               { required: true, message: '请输入访客人数' },
               { type: 'number', min: 1, message: '至少1人' },
@@ -260,21 +283,21 @@ function CreateReservation() {
               size="large"
               min={1}
               max={selectedLocation?.capacity}
-              placeholder="请输入访客人数"
+              placeholder={t('createReservation.visitorCountPlaceholder')}
             />
           </Form.Item>
 
           <Form.Item
             name="visit_purpose"
-            label="访问目的"
+            label={t('createReservation.purpose')}
             rules={[
-              { required: true, message: '请输入访问目的' },
-              { max: 500, message: '最多500个字符' }
+              { required: true, message: t('createReservation.purposeRequired') },
+              { max: 500, message: t('createReservation.purposeMaxLength') }
             ]}
           >
             <TextArea
               rows={4}
-              placeholder="请简要说明访问目的..."
+              placeholder={t('createReservation.purposePlaceholder')}
               showCount
               maxLength={500}
             />
@@ -283,10 +306,10 @@ function CreateReservation() {
           <Form.Item>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
               <Button size="large" onClick={() => navigate('/dashboard/reservations')}>
-                取消
+                {t('common.cancel')}
               </Button>
               <Button type="primary" size="large" htmlType="submit" loading={loading}>
-                提交预约
+                {t('createReservation.submit')}
               </Button>
             </Space>
           </Form.Item>

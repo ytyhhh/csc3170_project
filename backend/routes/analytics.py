@@ -141,14 +141,16 @@ def get_recommendations():
             recommendations.append({
                 'location_id': int(row[0]) if row[0] else 0,
                 'location_name': row[1],
-                'building': row[2],
-                'capacity': int(row[3]) if row[3] else 0,
-                'total_reservations': int(row[4]) if row[4] else 0,
-                'total_visitors': int(row[5]) if row[5] else 0,
-                'user_visits': int(row[6]) if row[6] else 0,
-                'score': float(row[7]) if row[7] else 0.0,
-                'reason': row[8],
-                'level': row[9]
+                'location_name_en': row[2],
+                'building': row[3],
+                'building_en': row[4],
+                'capacity': int(row[5]) if row[5] else 0,
+                'total_reservations': int(row[6]) if row[6] else 0,
+                'total_visitors': int(row[7]) if row[7] else 0,
+                'user_visits': int(row[8]) if row[8] else 0,
+                'score': float(row[9]) if row[9] else 0.0,
+                'reason': row[10],
+                'level': row[11]
             })
         
         return success_response(data=recommendations, message='获取成功')
@@ -229,14 +231,16 @@ def get_hotspots():
             hotspots.append({
                 'location_id': int(row[0]) if row[0] else 0,
                 'location_name': row[1],
-                'building': row[2],
-                'is_available': bool(row[3]) if row[3] is not None else True,
-                'reservation_count': int(row[4]) if row[4] else 0,
-                'visitor_count': int(row[5]) if row[5] else 0,
-                'unique_visitors': int(row[6]) if row[6] else 0,
-                'market_share': float(row[7]) if row[7] else 0.0,
-                'hotness_level': row[8],
-                'ranking': int(row[9]) if row[9] else 0
+                'location_name_en': row[2],
+                'building': row[3],
+                'building_en': row[4],
+                'is_available': bool(row[5]) if row[5] is not None else True,
+                'reservation_count': int(row[6]) if row[6] else 0,
+                'visitor_count': int(row[7]) if row[7] else 0,
+                'unique_visitors': int(row[8]) if row[8] else 0,
+                'market_share': float(row[9]) if row[9] else 0.0,
+                'hotness_level': row[10],
+                'ranking': int(row[11]) if row[11] else 0
             })
         
         return success_response(data=hotspots, message='获取成功')

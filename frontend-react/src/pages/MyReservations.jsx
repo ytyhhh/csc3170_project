@@ -3,6 +3,7 @@ import { Card, Table, Tag, Button, Space, Modal, message, Input, DatePicker, Sel
 import { EditOutlined, DeleteOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { reservationsAPI } from '../services/api'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 
 const { TextArea } = Input
@@ -15,6 +16,7 @@ function MyReservations() {
   const [editModalVisible, setEditModalVisible] = useState(false)
   const [selectedReservation, setSelectedReservation] = useState(null)
   const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
 
   useEffect(() => {
     fetchReservations()
@@ -30,7 +32,7 @@ function MyReservations() {
         : (response.data?.items || [])
       setReservations(data)
     } catch (error) {
-      message.error('获取预约列表失败')
+      message.error(t('reservations.fetchFailed') || '获取预约列表失败')
       setReservations([])
     } finally {
       setLoading(false)
@@ -39,17 +41,17 @@ function MyReservations() {
 
   const handleCancel = (id) => {
     Modal.confirm({
-      title: '确认取消',
-      content: '确定要取消这个预约吗？',
-      okText: '确认',
-      cancelText: '取消',
+      title: t('reservations.cancelConfirm'),
+      content: t('reservations.cancelConfirm'),
+      okText: t('common.confirm'),
+      cancelText: t('common.cancel'),
       onOk: async () => {
         try {
           await reservationsAPI.cancelReservation(id)
-          message.success('预约已取消')
+          message.success(t('reservations.cancelSuccess'))
           fetchReservations()
         } catch (error) {
-          message.error('取消预约失败')
+          message.error(t('reservations.cancelFailed'))
         }
       },
     })
@@ -57,11 +59,11 @@ function MyReservations() {
 
   const getStatusTag = (status) => {
     const statusConfig = {
-      pending: { color: 'orange', text: '待审批' },
-      approved: { color: 'green', text: '已批准' },
-      denied: { color: 'red', text: '已拒绝' },
-      completed: { color: 'blue', text: '已完成' },
-      cancelled: { color: 'default', text: '已取消' },
+      pending: { color: 'orange', text: t('reservations.status_pending') },
+      approved: { color: 'green', text: t('reservations.status_approved') },
+      denied: { color: 'red', text: t('reservations.status_denied') },
+      completed: { color: 'blue', text: t('reservations.status_completed') },
+      cancelled: { color: 'default', text: t('reservations.status_cancelled') },
     }
     const config = statusConfig[status] || { color: 'default', text: status }
     return <Tag color={config.color}>{config.text}</Tag>
@@ -69,46 +71,49 @@ function MyReservations() {
 
   const columns = [
     {
-      title: 'ID',
+      title: t('reservations.reservationId'),
       dataIndex: 'reservation_id',
       key: 'reservation_id',
       width: 80,
     },
     {
-      title: '预约日期',
+      title: t('reservations.visitDate'),
       dataIndex: 'visit_date',
       key: 'visit_date',
       render: (date) => dayjs(date).format('YYYY-MM-DD'),
     },
     {
-      title: '时间段',
+      title: t('reservations.timeSlot'),
       key: 'time',
       render: (_, record) => `${record.start_time} - ${record.end_time}`,
     },
     {
-      title: '地点',
+      title: t('reservations.location'),
       dataIndex: 'location_name',
       key: 'location_name',
+      render: (text, record) => (
+        i18n.language === 'en' && record.location_name_en ? record.location_name_en : text
+      )
     },
     {
-      title: '访客人数',
+      title: t('reservations.visitorCount'),
       dataIndex: 'visitor_count',
       key: 'visitor_count',
     },
     {
-      title: '状态',
+      title: t('reservations.status'),
       dataIndex: 'status',
       key: 'status',
       render: (status) => getStatusTag(status),
     },
     {
-      title: '创建时间',
+      title: t('common.createTime') || '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
       render: (date) => dayjs(date).format('YYYY-MM-DD HH:mm'),
     },
     {
-      title: '操作',
+      title: t('reservations.actions'),
       key: 'action',
       fixed: 'right',
       width: 180,
@@ -122,7 +127,7 @@ function MyReservations() {
               setDetailModalVisible(true)
             }}
           >
-            详情
+            {t('common.detail') || '详情'}
           </Button>
           {record.status === 'pending' && (
             <>
@@ -134,7 +139,7 @@ function MyReservations() {
                   setEditModalVisible(true)
                 }}
               >
-                编辑
+                {t('common.edit')}
               </Button>
               <Button
                 type="link"
@@ -142,7 +147,7 @@ function MyReservations() {
                 icon={<DeleteOutlined />}
                 onClick={() => handleCancel(record.reservation_id)}
               >
-                取消
+                {t('reservations.cancel')}
               </Button>
             </>
           )}
@@ -154,7 +159,7 @@ function MyReservations() {
   return (
     <div className="slide-up page-container">
       <Card
-        title="我的预约"
+        title={t('reservations.myReservations')}
         className="custom-card"
         extra={
           <Button
@@ -162,7 +167,7 @@ function MyReservations() {
             icon={<PlusOutlined />}
             onClick={() => navigate('/dashboard/reservations/create')}
           >
-            创建新预约
+            {t('dashboard.createReservation')}
           </Button>
         }
       >
@@ -182,28 +187,32 @@ function MyReservations() {
 
       {/* 详情模态框 */}
       <Modal
-        title="预约详情"
+        title={t('common.detail')}
         open={detailModalVisible}
         onCancel={() => setDetailModalVisible(false)}
         footer={[
           <Button key="close" onClick={() => setDetailModalVisible(false)}>
-            关闭
+            {t('common.cancel')}
           </Button>,
         ]}
         width={600}
       >
         {selectedReservation && (
           <div style={{ lineHeight: '2' }}>
-            <p><strong>预约ID：</strong>{selectedReservation.reservation_id}</p>
-            <p><strong>访问日期：</strong>{dayjs(selectedReservation.visit_date).format('YYYY-MM-DD')}</p>
-            <p><strong>时间段：</strong>{selectedReservation.start_time} - {selectedReservation.end_time}</p>
-            <p><strong>地点：</strong>{selectedReservation.location_name}</p>
-            <p><strong>访客人数：</strong>{selectedReservation.visitor_count}</p>
-            <p><strong>访问目的：</strong>{selectedReservation.visit_purpose}</p>
-            <p><strong>状态：</strong>{getStatusTag(selectedReservation.status)}</p>
-            <p><strong>创建时间：</strong>{dayjs(selectedReservation.created_at).format('YYYY-MM-DD HH:mm:ss')}</p>
+            <p><strong>{t('reservations.reservationId')}：</strong>{selectedReservation.reservation_id}</p>
+            <p><strong>{t('reservations.visitDate')}：</strong>{dayjs(selectedReservation.visit_date).format('YYYY-MM-DD')}</p>
+            <p><strong>{t('reservations.timeSlot')}：</strong>{selectedReservation.start_time} - {selectedReservation.end_time}</p>
+            <p><strong>{t('reservations.location')}：</strong>
+              {i18n.language === 'en' && selectedReservation.location_name_en 
+                ? selectedReservation.location_name_en 
+                : selectedReservation.location_name}
+            </p>
+            <p><strong>{t('reservations.visitorCount')}：</strong>{selectedReservation.visitor_count}</p>
+            <p><strong>{t('reservations.purpose')}：</strong>{selectedReservation.visit_purpose}</p>
+            <p><strong>{t('reservations.status')}：</strong>{getStatusTag(selectedReservation.status)}</p>
+            <p><strong>{t('common.createTime')}：</strong>{dayjs(selectedReservation.created_at).format('YYYY-MM-DD HH:mm:ss')}</p>
             {selectedReservation.admin_comment && (
-              <p><strong>管理员备注：</strong>{selectedReservation.admin_comment}</p>
+              <p><strong>{t('admin.comment')}：</strong>{selectedReservation.admin_comment}</p>
             )}
           </div>
         )}

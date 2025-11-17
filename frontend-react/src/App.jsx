@@ -16,6 +16,7 @@ import LoginModal from './components/LoginModal'
 import RegisterModal from './components/RegisterModal'
 import Toast from './components/Toast'
 import { useAuthStore } from './store/authStore'
+import { useTranslation } from 'react-i18next'
 import './App.css'
 
 // 受保护的路由组件
@@ -31,6 +32,7 @@ function HomePageRoute() {
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' })
   const { user, isAuthenticated } = useAuthStore()
   const navigate = useNavigate()
+  const { i18n } = useTranslation()
 
   // 如果已登录，重定向到Dashboard
   useEffect(() => {
@@ -51,6 +53,11 @@ function HomePageRoute() {
     const token = userData.token || localStorage.getItem('token')
     const user = { ...userData }
     delete user.token // 移除token，只保留user信息
+    
+    // 只有visitor可以切换语言，其他角色强制使用中文
+    if (user.role !== 'visitor') {
+      i18n.changeLanguage('zh')
+    }
     
     useAuthStore.getState().login(user, token)
     setShowLoginModal(false)
