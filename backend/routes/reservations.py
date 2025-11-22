@@ -28,10 +28,10 @@ class CreateReservationRequest(BaseModel):
     def validate_visit_date(cls, v):
         if v < date.today():
             raise ValueError('预约日期不能是过去的日期')
-        # 允许所有日期（已移除周末限制以便演示）
-        # weekday = v.weekday()
-        # if weekday not in [5, 6]:  # Monday=0, Sunday=6
-        #     raise ValueError('只能预约公休日（周六、周日）')
+        # 只能预约公休日（周六、周日）
+        weekday = v.weekday()
+        if weekday not in [5, 6]:  # Monday=0, Sunday=6
+            raise ValueError('只能预约公休日（周六、周日）')
         return v
     
     @validator('visit_time_start')

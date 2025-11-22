@@ -96,10 +96,9 @@ function CreateReservation() {
     if (current && current < dayjs().startOf('day')) {
       return true
     }
-    // 允许所有日期（包括工作日）- 已移除周末限制以便演示
-    // const day = current.day()
-    // return day !== 0 && day !== 6  // 0=周日, 6=周六
-    return false  // 允许所有未来日期
+    // 只能选择周末（周六、周日）
+    const day = current.day()
+    return day !== 0 && day !== 6  // 0=周日, 6=周六
   }
 
   const disabledTime = () => {
