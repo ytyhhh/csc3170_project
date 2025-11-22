@@ -1,5 +1,5 @@
 """
-用户管理路由
+User Management Routes
 """
 from flask import Blueprint
 from flask_jwt_extended import jwt_required
@@ -13,7 +13,7 @@ users_bp = Blueprint('users', __name__)
 @jwt_required()
 def get_my_profile():
     """
-    获取当前用户信息
+    Get current user information
     
     GET /api/v1/users/me
     """
@@ -22,7 +22,7 @@ def get_my_profile():
         
         if not user:
             return error_response(
-                message='用户不存在',
+                message='User not found',
                 code=404
             )
         
@@ -30,7 +30,7 @@ def get_my_profile():
         
     except Exception as e:
         return error_response(
-            message=f'获取用户信息失败: {str(e)}',
+            message=f'Failed to get user information: {str(e)}',
             code=500
         )
 

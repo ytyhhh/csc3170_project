@@ -15,7 +15,19 @@
     "error": "Operation Failed",
     "welcome": "Welcome",
     "detail": "Detail",
-    "createTime": "Created At"
+    "createTime": "Created At",
+    "systemTitle": "CUHK-Shenzhen Visitor Management System",
+    "affiliation": "Affiliation",
+    "createdBy": "Created By",
+    "total": "Total",
+    "records": "records",
+    "phone": "Phone",
+    "email": "Email",
+    "roles": {
+      "visitor": "Visitor",
+      "admin": "Administrator",
+      "staff": "Staff"
+    }
   },
   "nav": {
     "home": "Home",
@@ -47,7 +59,11 @@
     "reports": "Reports",
     "visitorTrend": "Weekend Visitor Trend",
     "locationDistribution": "Location Usage Distribution",
-    "noRecentReservations": "No Recent Reservations"
+    "noRecentReservations": "No Recent Reservations",
+    "chart": {
+      "visitors": "Visitors",
+      "reservations": "Reservations"
+    }
   },
   "locations": {
     "title": "Available Locations",
@@ -63,7 +79,34 @@
     "status": "Status",
     "description": "Description",
     "noLocations": "No locations available",
-    "fetchFailed": "Failed to fetch locations"
+    "fetchFailed": "Failed to fetch locations",
+    "editLocation": "Edit Location",
+    "editLocationInfo": "Edit Location Information",
+    "updateSuccess": "Location updated successfully",
+    "updateFailed": "Update failed",
+    "fillAllFields": "Please fill in all required fields",
+    "form": {
+      "locationName": "Location Name",
+      "enterLocationName": "Please enter location name",
+      "building": "Building",
+      "enterBuilding": "Please enter building name",
+      "buildingPlaceholder": "e.g., Daoyuan Building",
+      "floor": "Floor",
+      "floorPlaceholder": "e.g., 3F",
+      "capacity": "Capacity",
+      "enterCapacity": "Please enter capacity",
+      "capacityPlaceholder": "Number of people",
+      "category": "Category",
+      "enterCategory": "Please enter category",
+      "categoryPlaceholder": "e.g., Conference Room",
+      "openingTime": "Opening Time",
+      "selectOpeningTime": "Select opening time",
+      "closingTime": "Closing Time",
+      "selectClosingTime": "Select closing time",
+      "description": "Description",
+      "descriptionPlaceholder": "Please enter location description",
+      "isAvailable": "Is Available"
+    }
   },
   "reservations": {
     "myReservations": "My Reservations",
@@ -76,6 +119,9 @@
     "purpose": "Purpose",
     "actions": "Actions",
     "cancel": "Cancel",
+    "editReservation": "Edit Reservation",
+    "updateSuccess": "Reservation updated successfully",
+    "updateFailed": "Update failed",
     "cancelConfirm": "Are you sure you want to cancel this reservation?",
     "status_pending": "Pending",
     "status_approved": "Approved",
@@ -99,6 +145,9 @@
     "endTimeRequired": "Please select end time",
     "visitorCount": "Number of Visitors",
     "visitorCountPlaceholder": "Enter number of visitors",
+    "visitorCountRequired": "Please enter number of visitors",
+    "visitorCountMin": "At least 1 person",
+    "visitorCountMax": "Cannot exceed location capacity of {{max}} people",
     "purpose": "Purpose of Visit",
     "purposeRequired": "Please enter purpose of visit",
     "purposeMaxLength": "Maximum 500 characters",
@@ -107,7 +156,10 @@
     "createSuccess": "Reservation created successfully!",
     "createFailed": "Failed to create reservation",
     "notice": "Reservation Notice",
-    "noticeContent": "All locations are open only on public holidays (Sat & Sun) from 09:00-18:00. Please plan accordingly."
+    "noticeContent": "All locations are open only on public holidays (Sat & Sun) from 09:00-18:00. Please plan accordingly.",
+    "invalidStartTimeRange": "Start time must be between 09:00-18:00",
+    "invalidEndTimeRange": "End time must be between 09:00-18:00",
+    "endTimeBeforeStartTime": "End time must be later than start time"
   },
   "checkin": {
     "title": "Visitor Check-in",
@@ -259,7 +311,8 @@
     "loginSuccess": "Login successful",
     "loginFailed": "Login failed",
     "registerSuccess": "Registration successful",
-    "registerFailed": "Registration failed"
+    "registerFailed": "Registration failed",
+    "logoutSuccess": "Logout successful"
   },
   "footer": {
     "copyright": "© 2025 CUHK(SZ) Visitor Management System. All Rights Reserved.",
@@ -281,6 +334,108 @@
       "thu": "Thu",
       "fri": "Fri",
       "sat": "Sat"
+    }
+  },
+  "admin": {
+    "reservations": {
+      "title": "Reservation Management",
+      "fetchFailed": "Failed to fetch reservations",
+      "approveSuccess": "Reservation approved",
+      "approveFailed": "Approval failed",
+      "denySuccess": "Reservation denied",
+      "denyFailed": "Denial failed",
+      "fillDenyReason": "Please provide a reason for denial",
+      "blacklistSuccess": "Added to blacklist",
+      "blacklistFailed": "Failed to add to blacklist",
+      "fillBlacklistReason": "Please provide a reason for blacklisting",
+      "filter": {
+        "all": "All",
+        "pending": "Pending",
+        "approved": "Approved",
+        "denied": "Denied",
+        "completed": "Completed"
+      },
+      "columns": {
+        "reservationId": "ID",
+        "username": "User",
+        "location": "Location",
+        "visitDate": "Visit Date",
+        "time": "Time",
+        "visitorCount": "Visitors",
+        "purpose": "Purpose",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "actions": {
+        "approve": "Approve",
+        "deny": "Deny",
+        "detail": "Detail",
+        "addToBlacklist": "Add to Blacklist"
+      },
+      "modal": {
+        "detailTitle": "Reservation Detail",
+        "approveTitle": "Approve Reservation",
+        "approveConfirm": "Confirm approval of this reservation?",
+        "denyTitle": "Deny Reservation",
+        "denyConfirm": "Confirm denial of this reservation? Please provide a reason.",
+        "blacklistTitle": "Add to Blacklist",
+        "blacklistConfirm": "Confirm adding user {{username}} to the blacklist?",
+        "blacklistWarning": "Blacklisted users will not be able to create new reservations",
+        "adminComment": "Admin Comment",
+        "adminCommentPlaceholder": "Enter comment (optional)",
+        "denyReason": "Denial Reason",
+        "denyReasonPlaceholder": "Enter reason for denial (required)",
+        "blacklistReason": "Ban Reason (required)",
+        "blacklistReasonPlaceholder": "Enter reason for ban, e.g., multiple no-shows, rule violations, etc.",
+        "banUntil": "Ban Until (optional, leave empty for permanent)",
+        "banUntilPlaceholder": "Select ban end date",
+        "basicInfo": "Basic Information",
+        "timeInfo": "Time Information",
+        "otherInfo": "Other Information",
+        "createdAt": "Created At",
+        "updatedAt": "Updated At",
+        "approvedBy": "Approved By",
+        "approvedAt": "Approved At"
+      }
+    },
+    "blacklist": {
+      "title": "Blacklist Management",
+      "fetchFailed": "Failed to fetch blacklist",
+      "removeSuccess": "Removed from blacklist",
+      "removeFailed": "Removal failed",
+      "updateSuccess": "Update successful",
+      "updateFailed": "Update failed",
+      "addFromReservation": "Please use Reservation Management page to add users to blacklist",
+      "confirmRemove": "Are you sure you want to remove this blacklist record?",
+      "columns": {
+        "blacklistId": "ID",
+        "username": "Username",
+        "email": "Email",
+        "phone": "Phone",
+        "reason": "Ban Reason",
+        "banUntil": "Ban Until",
+        "status": "Status",
+        "createdAt": "Created At",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "permanent": "Permanent"
+      },
+      "actions": {
+        "add": "Add to Blacklist",
+        "edit": "Edit",
+        "remove": "Remove"
+      },
+      "modal": {
+        "editTitle": "Edit Blacklist",
+        "reason": "Ban Reason",
+        "reasonPlaceholder": "Enter reason for ban",
+        "banUntil": "Ban Until",
+        "banUntilPlaceholder": "Select ban end date (leave empty for permanent)",
+        "isActive": "Is Active"
+      }
     }
   }
 }

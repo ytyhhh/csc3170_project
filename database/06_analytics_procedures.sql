@@ -1,8 +1,8 @@
 -- =========================================================
--- CUHK(SZ) 访客管理系统 - 数据分析与预测
--- 版本: 2.1
--- 日期: 2025-11-07
--- 用途：实现趋势预测、流量分析、热门推荐
+-- CUHK(SZ) Visitor Management System - Data Analytics and Prediction
+-- Version: 2.1
+-- Date: 2025-11-07
+-- Purpose: Implement trend prediction, traffic analysis, and popular recommendations
 -- =========================================================
 
 USE visitor_management;
@@ -10,7 +10,7 @@ USE visitor_management;
 DELIMITER //
 
 -- =========================================================
--- 1. 访客流量预测（基于历史数据的时间序列分析）
+-- 1. Visitor Traffic Prediction (Time Series Analysis Based on Historical Data)
 -- =========================================================
 
 CREATE PROCEDURE sp_predict_visitor_traffic(
@@ -19,23 +19,23 @@ CREATE PROCEDURE sp_predict_visitor_traffic(
 )
 BEGIN
     /*
-     * 访客流量预测算法 v2.0
-     * 使用：霍尔特线性趋势模型（Holt's Linear Trend Method）
-     * 这是一种双指数平滑法，能够同时捕捉数据的水平和趋势
+     * Visitor Traffic Prediction Algorithm v2.0
+     * Method: Holt's Linear Trend Method
+     * A double exponential smoothing method that captures both level and trend
      * 
-     * 参数：
-     * - α (alpha) = 0.3: 水平平滑参数，控制对最新观测值的响应速度
-     * - β (beta) = 0.1: 趋势平滑参数，控制对趋势变化的响应速度
+     * Parameters:
+     * - α (alpha) = 0.3: Level smoothing parameter, controls response to latest observations
+     * - β (beta) = 0.1: Trend smoothing parameter, controls response to trend changes
      * 
-     * 输入：预测天数、地点ID（NULL表示全部）
-     * 输出：未来N个周末的预测流量
+     * Input: Days ahead to predict, Location ID (NULL for all)
+     * Output: Predicted traffic for next N weekends
      */
     
-    DECLARE alpha DECIMAL(3,2) DEFAULT 0.3;  -- 水平平滑参数
-    DECLARE beta DECIMAL(3,2) DEFAULT 0.1;   -- 趋势平滑参数
+    DECLARE alpha DECIMAL(3,2) DEFAULT 0.3;  -- Level smoothing parameter
+    DECLARE beta DECIMAL(3,2) DEFAULT 0.1;   -- Trend smoothing parameter
     
     WITH historical_data AS (
-        -- 获取历史周末数据（过去12周）
+        -- Get historical weekend data (past 12 weeks)
         SELECT 
             visit_date,
             l.location_id,
@@ -50,13 +50,13 @@ BEGIN
         JOIN Locations l ON r.location_id = l.location_id
         WHERE r.status IN ('approved', 'completed')
           AND visit_date >= DATE_SUB(CURDATE(), INTERVAL 84 DAY)
-          AND DAYOFWEEK(visit_date) IN (1, 7)  -- 只要周末
+          AND DAYOFWEEK(visit_date) IN (1, 7)  -- Weekends only
           AND (p_location_id IS NULL OR l.location_id = p_location_id)
         GROUP BY visit_date, l.location_id, l.location_name
         HAVING visitor_count > 0
     ),
     exponential_smoothing AS (
-        -- 霍尔特线性趋势计算
+        -- Holt's Linear Trend calculation
         -- Level: L_t = α * Y_t + (1-α) * (L_{t-1} + b_{t-1})
         -- Trend: b_t = β * (L_t - L_{t-1}) + (1-β) * b_{t-1}
         SELECT 
@@ -66,7 +66,7 @@ BEGIN
             h1.visitor_count AS actual_value,
             h1.day_of_week,
             h1.time_index,
-            -- 计算水平分量（Level）
+            -- Calculate level component (Level)
             CASE 
                 WHEN h1.time_index = 1 THEN h1.visitor_count
                 ELSE (
@@ -235,7 +235,7 @@ END//
 
 
 -- =========================================================
--- 2. 地点使用趋势分析（深度分析）
+-- 2. Location Usage Trend Analysis (In-depth Analysis)
 -- =========================================================
 
 CREATE PROCEDURE sp_analyze_location_trends(
@@ -337,7 +337,7 @@ END//
 
 
 -- =========================================================
--- 3. 热门地点推荐算法
+-- 3. Popular Location Recommendation Algorithm
 -- =========================================================
 
 CREATE PROCEDURE sp_recommend_popular_locations(
@@ -444,7 +444,7 @@ END//
 
 
 -- =========================================================
--- 4. 访客行为分析（用于个性化推荐）
+-- 4. Visitor Behavior Analysis (For Personalized Recommendations)
 -- =========================================================
 
 CREATE PROCEDURE sp_analyze_visitor_behavior(
@@ -517,7 +517,7 @@ END//
 
 
 -- =========================================================
--- 5. 实时热度排行榜
+-- 5. Real-time Popularity Ranking
 -- =========================================================
 
 CREATE PROCEDURE sp_get_realtime_hotspots(
@@ -566,27 +566,27 @@ END//
 DELIMITER ;
 
 -- =========================================================
--- 创建分析视图
+-- Create Analysis Views
 -- =========================================================
 
--- 实时热度视图
+-- Real-time popularity view
 CREATE OR REPLACE VIEW v_location_hotness AS
 SELECT 
     l.location_id,
     l.location_name,
     l.building,
     l.is_available,
-    -- 最近7天数据
+    -- Last 7 days data
     COUNT(DISTINCT CASE 
         WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) 
         THEN r.reservation_id 
     END) AS bookings_last_7days,
-    -- 最近30天数据
+    -- Last 30 days data
     COUNT(DISTINCT CASE 
         WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) 
         THEN r.reservation_id 
     END) AS bookings_last_30days,
-    -- 热度评分
+    -- Hotness score
     (COUNT(DISTINCT CASE 
         WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) 
         THEN r.reservation_id 
@@ -595,7 +595,7 @@ SELECT
         WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) 
         THEN r.reservation_id 
     END)) AS hotness_score,
-    -- 排名
+    -- Ranking
     RANK() OVER (ORDER BY 
         COUNT(DISTINCT CASE 
             WHEN r.visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) 
@@ -610,10 +610,10 @@ GROUP BY l.location_id, l.location_name, l.building, l.is_available;
 
 
 -- =========================================================
--- 验证创建结果
+-- Verify Creation Results
 -- =========================================================
 
--- 查看新创建的存储过程
+-- View newly created stored procedures
 SELECT ROUTINE_NAME, CREATED 
 FROM INFORMATION_SCHEMA.ROUTINES 
 WHERE ROUTINE_SCHEMA = 'visitor_management' 
@@ -621,32 +621,32 @@ WHERE ROUTINE_SCHEMA = 'visitor_management'
    OR ROUTINE_NAME LIKE 'sp_%recommend%'
    OR ROUTINE_NAME LIKE 'sp_%analyze%';
 
-SELECT '✅ 数据分析与预测系统创建成功！' AS Status;
-SELECT '📊 新增5个分析存储过程' AS Info;
-SELECT '🔥 新增热度分析视图' AS Feature;
+SELECT '✅ Data analysis and prediction system created successfully!' AS Status;
+SELECT '📊 5 new analytical stored procedures added' AS Info;
+SELECT '🔥 Hotness analysis view added' AS Feature;
 
 -- =========================================================
--- 使用示例
+-- Usage Examples
 -- =========================================================
 
 /*
--- 1. 预测未来7天访客流量
-CALL sp_predict_visitor_traffic(7, NULL);  -- 所有地点
-CALL sp_predict_visitor_traffic(7, 1);     -- 特定地点
+-- 1. Predict visitor traffic for next 7 days
+CALL sp_predict_visitor_traffic(7, NULL);  -- All locations
+CALL sp_predict_visitor_traffic(7, 1);     -- Specific location
 
--- 2. 分析地点使用趋势（过去90天）
+-- 2. Analyze location usage trends (past 90 days)
 CALL sp_analyze_location_trends(1, 90);
 
--- 3. 为用户推荐热门地点
+-- 3. Recommend popular locations for user
 CALL sp_recommend_popular_locations(1, 5);
 
--- 4. 分析用户行为
+-- 4. Analyze user behavior
 CALL sp_analyze_visitor_behavior(1);
 
--- 5. 查看实时热度排行榜
+-- 5. View real-time popularity ranking
 CALL sp_get_realtime_hotspots(7);
 
--- 6. 查询热度视图
+-- 6. Query hotness view
 SELECT * FROM v_location_hotness ORDER BY hotness_score DESC;
 */
 

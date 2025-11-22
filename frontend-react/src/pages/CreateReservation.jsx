@@ -96,17 +96,30 @@ function CreateReservation() {
     if (current && current < dayjs().startOf('day')) {
       return true
     }
-    // 只能选择周末（周六或周日）
-    const day = current.day()
-    return day !== 0 && day !== 6  // 0=周日, 6=周六
+    // 允许所有日期（包括工作日）- 已移除周末限制以便演示
+    // const day = current.day()
+    // return day !== 0 && day !== 6  // 0=周日, 6=周六
+    return false  // 允许所有未来日期
   }
 
   const disabledTime = () => {
     return {
       disabledHours: () => {
         // 只允许 9:00 - 18:00，所以禁用 0-8 和 19-23
-        return [...Array(9).keys()].concat([...Array(6).keys()].map(i => i + 19))
-      }
+        const hours = []
+        for (let i = 0; i < 9; i++) hours.push(i) // 禁用 0-8 点
+        for (let i = 19; i < 24; i++) hours.push(i) // 禁用 19-23 点
+        return hours
+      },
+      disabledMinutes: (selectedHour) => {
+        if (selectedHour === 18) { // 18点只能选00分
+          const minutes = []
+          for (let i = 1; i < 60; i++) minutes.push(i)
+          return minutes
+        }
+        return []
+      },
+      disabledSeconds: () => [],
     }
   }
 
@@ -218,7 +231,7 @@ function CreateReservation() {
                       if (!value) return Promise.resolve()
                       const hour = value.hour()
                       if (hour < 9 || hour >= 18) {
-                        return Promise.reject(new Error('开始时间必须在 09:00-18:00 之间'))
+                        return Promise.reject(new Error(t('createReservation.invalidStartTimeRange')))
                       }
                       return Promise.resolve()
                     }
@@ -244,11 +257,11 @@ function CreateReservation() {
                       if (!value) return Promise.resolve()
                       const hour = value.hour()
                       if (hour < 9 || hour > 18) {
-                        return Promise.reject(new Error('结束时间必须在 09:00-18:00 之间'))
+                        return Promise.reject(new Error(t('createReservation.invalidEndTimeRange')))
                       }
                       const startTime = getFieldValue('start_time')
                       if (startTime && value && value.isBefore(startTime)) {
-                        return Promise.reject(new Error('结束时间必须晚于开始时间'))
+                        return Promise.reject(new Error(t('createReservation.endTimeBeforeStartTime')))
                       }
                       return Promise.resolve()
                     }
@@ -269,12 +282,12 @@ function CreateReservation() {
             name="visitor_count"
             label={t('createReservation.visitorCount')}
             rules={[
-              { required: true, message: '请输入访客人数' },
-              { type: 'number', min: 1, message: '至少1人' },
+              { required: true, message: t('createReservation.visitorCountRequired') },
+              { type: 'number', min: 1, message: t('createReservation.visitorCountMin') },
               selectedLocation && {
                 type: 'number',
                 max: selectedLocation.capacity,
-                message: `不能超过地点容量 ${selectedLocation.capacity} 人`
+                message: t('createReservation.visitorCountMax', { max: selectedLocation.capacity })
               }
             ].filter(Boolean)}
           >
@@ -291,7 +304,6 @@ function CreateReservation() {
             name="visit_purpose"
             label={t('createReservation.purpose')}
             rules={[
-              { required: true, message: t('createReservation.purposeRequired') },
               { max: 500, message: t('createReservation.purposeMaxLength') }
             ]}
           >

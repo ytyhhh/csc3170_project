@@ -1,5 +1,5 @@
 """
-预约管理路由
+Reservation Management Routes
 """
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
@@ -10,6 +10,7 @@ from utils.notifications import notify_staff_new_reservation
 from utils.transaction import transaction_required
 from pydantic import BaseModel, validator
 from datetime import datetime, date, time
+from typing import Optional
 
 reservations_bp = Blueprint('reservations', __name__)
 
@@ -20,17 +21,17 @@ class CreateReservationRequest(BaseModel):
     visit_time_start: time
     visit_time_end: time
     location_id: int
-    purpose: str
+    purpose: Optional[str] = None
     visitor_count: int = 1  # 访客人数，默认1
     
     @validator('visit_date')
     def validate_visit_date(cls, v):
         if v < date.today():
             raise ValueError('预约日期不能是过去的日期')
-        # 只允许周末（周六=5，周日=6）
-        weekday = v.weekday()
-        if weekday not in [5, 6]:  # Monday=0, Sunday=6
-            raise ValueError('只能预约公休日（周六、周日）')
+        # 允许所有日期（已移除周末限制以便演示）
+        # weekday = v.weekday()
+        # if weekday not in [5, 6]:  # Monday=0, Sunday=6
+        #     raise ValueError('只能预约公休日（周六、周日）')
         return v
     
     @validator('visit_time_start')
@@ -52,9 +53,8 @@ class CreateReservationRequest(BaseModel):
     
     @validator('purpose')
     def validate_purpose(cls, v):
-        if not v or len(v) < 5:
-            raise ValueError('访问目的至少5个字符')
-        if len(v) > 255:
+        # 允许空值或None
+        if v and len(v) > 255:
             raise ValueError('访问目的不能超过255个字符')
         return v
 
@@ -63,23 +63,23 @@ class CreateReservationRequest(BaseModel):
 @jwt_required()
 def create_reservation():
     """
-    创建预约
+    Create reservation
     
     POST /api/v1/reservations
     """
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
-        # 检查用户是否在黑名单中
+        # Check用户是否在黑名单中
         blacklist_entry = Blacklist.query.filter_by(
             user_id=user.user_id,
             is_active=True
         ).first()
         
         if blacklist_entry:
-            # 检查是否过期
+            # Check是否过期
             if blacklist_entry.ban_until and blacklist_entry.ban_until < datetime.now():
                 # 已过期，自动解除
                 blacklist_entry.is_active = False
@@ -105,11 +105,11 @@ def create_reservation():
                 details={'error': str(e)}
             )
         
-        # 检查地点是否存在且可用
+        # Check地点是否存在且可用
         location = Location.query.get(req.location_id)
         if not location:
             return error_response(
-                message='地点不存在',
+                message='Location not found',
                 code=404,
                 error_code='LOC_001'
             )
@@ -121,7 +121,7 @@ def create_reservation():
                 error_code='LOC_002'
             )
         
-        # 检查时间是否合理
+        # Check时间是否合理
         if req.visit_time_end <= req.visit_time_start:
             return error_response(
                 message='结束时间必须晚于开始时间',
@@ -129,7 +129,7 @@ def create_reservation():
                 error_code='RES_002'
             )
         
-        # 检查是否有时间冲突（简单版，完整版在数据库触发器中）
+        # Check是否有时间冲突（简单版，完整版在数据库触发器中）
         conflicts = Reservation.query.filter(
             Reservation.location_id == req.location_id,
             Reservation.visit_date == req.visit_date,
@@ -149,7 +149,7 @@ def create_reservation():
                 error_code='RES_004'
             )
         
-        # 创建预约
+        # Create预约
         reservation = Reservation(
             visitor_id=user.user_id,
             visit_date=req.visit_date,
@@ -201,21 +201,21 @@ def create_reservation():
 @jwt_required()
 def get_my_reservations():
     """
-    获取我的预约列表
+    Get my reservations列表
     
     GET /api/v1/reservations/my?status=all&page=1&limit=10
     """
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
-        # 获取查询参数
+        # Get查询参数
         status = request.args.get('status', 'all')
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 20))
         
-        # 构建查询
+        # Build查询
         query = Reservation.query.filter_by(visitor_id=user.user_id)
         
         if status != 'all':
@@ -232,7 +232,7 @@ def get_my_reservations():
         total = query.count()
         reservations = query.offset((page - 1) * limit).limit(limit).all()
         
-        # 转换为字典
+        # Convert为字典
         items = [r.to_dict(include_relations=True) for r in reservations]
         
         return paginated_response(
@@ -253,20 +253,20 @@ def get_my_reservations():
 @jwt_required()
 def get_reservation(reservation_id):
     """
-    获取预约详情
+    Get reservation details
     
     GET /api/v1/reservations/{reservation_id}
     """
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
         reservation = Reservation.query.get(reservation_id)
         
         if not reservation:
             return error_response(
-                message='预约不存在',
+                message='Reservation not found',
                 code=404,
                 error_code='RES_001'
             )
@@ -300,13 +300,13 @@ def update_reservation(reservation_id):
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
         reservation = Reservation.query.get(reservation_id)
         
         if not reservation:
             return error_response(
-                message='预约不存在',
+                message='Reservation not found',
                 code=404,
                 error_code='RES_001'
             )
@@ -338,7 +338,7 @@ def update_reservation(reservation_id):
                 details={'error': str(e)}
             )
         
-        # 更新预约信息
+        # Update预约信息
         reservation.visit_date = req.visit_date
         reservation.visit_time_start = req.visit_time_start
         reservation.visit_time_end = req.visit_time_end
@@ -379,13 +379,13 @@ def cancel_reservation(reservation_id):
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
         reservation = Reservation.query.get(reservation_id)
         
         if not reservation:
             return error_response(
-                message='预约不存在',
+                message='Reservation not found',
                 code=404,
                 error_code='RES_001'
             )
@@ -405,7 +405,7 @@ def cancel_reservation(reservation_id):
                 error_code='RES_007'
             )
         
-        # 更新状态为已取消
+        # Update状态为已取消
         reservation.status = 'cancelled'
         db.session.commit()
         

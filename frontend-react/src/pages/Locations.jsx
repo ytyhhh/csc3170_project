@@ -108,12 +108,13 @@ function Locations() {
 
   const handleEdit = (location) => {
     setEditingLocation(location)
+    const isEnglish = i18n.language === 'en'
     form.setFieldsValue({
-      location_name: location.location_name,
-      building: location.building,
+      location_name: isEnglish && location.location_name_en ? location.location_name_en : location.location_name,
+      building: isEnglish && location.building_en ? location.building_en : location.building,
       floor: location.floor,
       capacity: location.capacity,
-      description: location.description,
+      description: isEnglish && location.description_en ? location.description_en : location.description,
       category: location.category,
       opening_time: location.opening_time ? dayjs(location.opening_time, 'HH:mm:ss') : null,
       closing_time: location.closing_time ? dayjs(location.closing_time, 'HH:mm:ss') : null,
@@ -126,24 +127,27 @@ function Locations() {
     try {
       const values = await form.validateFields()
       
+      // 移除不可编辑的字段（地点名称和建筑）
+      const { location_name, building, ...editableFields } = values
+      
       // 格式化时间
       const updateData = {
-        ...values,
-        opening_time: values.opening_time ? values.opening_time.format('HH:mm:ss') : null,
-        closing_time: values.closing_time ? values.closing_time.format('HH:mm:ss') : null,
+        ...editableFields,
+        opening_time: editableFields.opening_time ? editableFields.opening_time.format('HH:mm:ss') : null,
+        closing_time: editableFields.closing_time ? editableFields.closing_time.format('HH:mm:ss') : null,
       }
 
       await locationsAPI.updateLocation(editingLocation.location_id, updateData)
-      message.success('地点信息更新成功')
+      message.success(t('locations.updateSuccess'))
       setEditModalVisible(false)
       form.resetFields()
       setEditingLocation(null)
       fetchLocations() // 刷新列表
     } catch (error) {
       if (error.errorFields) {
-        message.error('请填写所有必填字段')
+        message.error(t('locations.fillAllFields'))
       } else {
-        message.error(error.message || '更新失败')
+        message.error(error.message || t('locations.updateFailed'))
       }
     }
   }
@@ -201,7 +205,7 @@ function Locations() {
                           icon={<EditOutlined />}
                           onClick={() => handleEdit(location)}
                         >
-                          编辑地点
+                          {t('locations.editLocation')}
                         </Button>
                       ]
                     : isVisitor && location.is_available
@@ -248,13 +252,13 @@ function Locations() {
 
       {/* 编辑地点模态框 */}
       <Modal
-        title="编辑地点信息"
+        title={t('locations.editLocationInfo')}
         open={editModalVisible}
         onOk={handleEditSubmit}
         onCancel={handleEditCancel}
         width={600}
-        okText="保存"
-        cancelText="取消"
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
       >
         <Form
           form={form}
@@ -262,28 +266,26 @@ function Locations() {
         >
           <Form.Item
             name="location_name"
-            label="地点名称"
-            rules={[{ required: true, message: '请输入地点名称' }]}
+            label={t('locations.form.locationName')}
           >
-            <Input placeholder="请输入地点名称" />
+            <Input disabled placeholder={t('locations.form.enterLocationName')} />
           </Form.Item>
 
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
                 name="building"
-                label="建筑"
-                rules={[{ required: true, message: '请输入建筑名称' }]}
+                label={t('locations.form.building')}
               >
-                <Input placeholder="如：道远楼" />
+                <Input disabled placeholder={t('locations.form.buildingPlaceholder')} />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
                 name="floor"
-                label="楼层"
+                label={t('locations.form.floor')}
               >
-                <Input placeholder="如：3F" />
+                <Input placeholder={t('locations.form.floorPlaceholder')} />
               </Form.Item>
             </Col>
           </Row>
@@ -292,19 +294,18 @@ function Locations() {
             <Col span={12}>
               <Form.Item
                 name="capacity"
-                label="容量"
-                rules={[{ required: true, message: '请输入容量' }]}
+                label={t('locations.form.capacity')}
+                rules={[{ required: true, message: t('locations.form.enterCapacity') }]}
               >
-                <InputNumber min={1} style={{ width: '100%' }} placeholder="可容纳人数" />
+                <InputNumber min={1} style={{ width: '100%' }} placeholder={t('locations.form.capacityPlaceholder')} />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
                 name="category"
-                label="类别"
-                rules={[{ required: true, message: '请输入类别' }]}
+                label={t('locations.form.category')}
               >
-                <Input placeholder="如：会议室" />
+                <Input placeholder={t('locations.form.categoryPlaceholder')} />
               </Form.Item>
             </Col>
           </Row>
@@ -313,34 +314,34 @@ function Locations() {
             <Col span={12}>
               <Form.Item
                 name="opening_time"
-                label="开放时间"
+                label={t('locations.form.openingTime')}
               >
-                <TimePicker format="HH:mm" style={{ width: '100%' }} placeholder="选择开放时间" />
+                <TimePicker format="HH:mm" style={{ width: '100%' }} placeholder={t('locations.form.selectOpeningTime')} />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
                 name="closing_time"
-                label="关闭时间"
+                label={t('locations.form.closingTime')}
               >
-                <TimePicker format="HH:mm" style={{ width: '100%' }} placeholder="选择关闭时间" />
+                <TimePicker format="HH:mm" style={{ width: '100%' }} placeholder={t('locations.form.selectClosingTime')} />
               </Form.Item>
             </Col>
           </Row>
 
           <Form.Item
             name="description"
-            label="描述"
+            label={t('locations.form.description')}
           >
-            <TextArea rows={3} placeholder="请输入地点描述" />
+            <TextArea rows={3} placeholder={t('locations.form.descriptionPlaceholder')} />
           </Form.Item>
 
           <Form.Item
             name="is_available"
-            label="是否可用"
+            label={t('locations.form.isAvailable')}
             valuePropName="checked"
           >
-            <Switch checkedChildren="可用" unCheckedChildren="不可用" />
+            <Switch checkedChildren={t('locations.available')} unCheckedChildren={t('locations.unavailable')} />
           </Form.Item>
         </Form>
       </Modal>

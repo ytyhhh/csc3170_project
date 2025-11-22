@@ -1,5 +1,5 @@
 """
-管理员功能路由
+Admin Routes
 """
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required
@@ -18,17 +18,17 @@ def auto_reject_expired_reservations():
     返回被拒绝的预约数量
     """
     try:
-        # 获取当前日期和时间
+        # Get当前日期和时间
         now = datetime.now()
         current_date = now.date()
         current_time = now.time()
         
-        # 查询所有待审批的预约
+        # Query所有待审批的预约
         pending_reservations = Reservation.query.filter_by(status='pending').all()
         
         rejected_count = 0
         for reservation in pending_reservations:
-            # 检查预约日期是否已过
+            # Check预约日期是否已过
             if reservation.visit_date < current_date:
                 # 日期已过，直接拒绝
                 reservation.status = 'denied'
@@ -65,17 +65,17 @@ def auto_process_expired_approved_reservations():
     try:
         from models import CheckIn
         
-        # 获取当前日期
+        # Get当前日期
         current_date = datetime.now().date()
         
-        # 查询所有已批准的预约
+        # Query所有已批准的预约
         approved_reservations = Reservation.query.filter_by(status='approved').all()
         
         processed_count = 0
         for reservation in approved_reservations:
             # 只处理访问日期已过的预约
             if reservation.visit_date < current_date:
-                # 查找对应的签到记录
+                # Find对应的签到记录
                 checkin = CheckIn.query.filter_by(reservation_id=reservation.reservation_id).first()
                 
                 if checkin:
@@ -127,11 +127,11 @@ def get_pending_reservations():
         # 自动处理过期的已批准预约
         auto_process_expired_approved_reservations()
         
-        # 获取查询参数
+        # Get查询参数
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 20))
         
-        # 查询待审批预约
+        # Query待审批预约
         query = Reservation.query.filter_by(status='pending')
         
         # 按访问日期排序（紧急的在前）
@@ -144,7 +144,7 @@ def get_pending_reservations():
         total = query.count()
         reservations = query.offset((page - 1) * limit).limit(limit).all()
         
-        # 转换为字典
+        # Convert为字典
         items = [r.to_dict(include_relations=True) for r in reservations]
         
         return paginated_response(
@@ -176,13 +176,13 @@ def approve_reservation(reservation_id):
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
         reservation = Reservation.query.get(reservation_id)
         
         if not reservation:
             return error_response(
-                message='预约不存在',
+                message='Reservation not found',
                 code=404,
                 error_code='RES_001'
             )
@@ -194,7 +194,7 @@ def approve_reservation(reservation_id):
                 error_code='RES_007'
             )
         
-        # 检查预约时间是否已过期
+        # Check预约时间是否已过期
         now = datetime.now()
         current_date = now.date()
         current_time = now.time()
@@ -223,7 +223,7 @@ def approve_reservation(reservation_id):
         data = request.get_json() or {}
         comment = data.get('comment', '审批通过')
         
-        # 更新预约状态
+        # Update预约状态
         reservation.status = 'approved'
         reservation.reviewer_id = user.user_id
         reservation.review_time = datetime.now()  # 使用本地时间
@@ -265,13 +265,13 @@ def deny_reservation(reservation_id):
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
         reservation = Reservation.query.get(reservation_id)
         
         if not reservation:
             return error_response(
-                message='预约不存在',
+                message='Reservation not found',
                 code=404,
                 error_code='RES_001'
             )
@@ -286,7 +286,7 @@ def deny_reservation(reservation_id):
         data = request.get_json() or {}
         reason = data.get('reason', '审批未通过')
         
-        # 更新预约状态
+        # Update预约状态
         reservation.status = 'denied'
         reservation.reviewer_id = user.user_id
         reservation.review_time = datetime.now()  # 使用本地时间
@@ -328,7 +328,7 @@ def get_all_reservations():
         # 自动处理过期的已批准预约
         auto_process_expired_approved_reservations()
         
-        # 获取查询参数
+        # Get查询参数
         status = request.args.get('status', 'all')
         date_from = request.args.get('date_from')
         date_to = request.args.get('date_to')
@@ -336,7 +336,7 @@ def get_all_reservations():
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 20))
         
-        # 构建查询
+        # Build查询
         query = Reservation.query
         
         if status != 'all':
@@ -359,7 +359,7 @@ def get_all_reservations():
         total = query.count()
         reservations = query.offset((page - 1) * limit).limit(limit).all()
         
-        # 转换为字典
+        # Convert为字典
         items = [r.to_dict(include_relations=True) for r in reservations]
         
         return paginated_response(
@@ -389,7 +389,7 @@ def get_visitor_stats():
         start_date = request.args.get('start_date')
         end_date = request.args.get('end_date')
         
-        # 构建查询 - 返回真实数据（包含 approved 和 completed 状态）
+        # Build查询 - 返回真实数据（包含 approved 和 completed 状态）
         from sqlalchemy import Integer, cast, or_
         query = db.session.query(
             Reservation.visit_date,
@@ -451,7 +451,7 @@ def get_location_usage():
         start_date = request.args.get('start_date')
         end_date = request.args.get('end_date')
         
-        # 构建查询 - 连接Location表获取真实地点使用数据（包含 approved 和 completed 状态）
+        # Build查询 - 连接Location表获取真实地点使用数据（包含 approved 和 completed 状态）
         from sqlalchemy import Integer, cast, or_
         query = db.session.query(
             Location.location_name,

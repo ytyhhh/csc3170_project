@@ -30,14 +30,14 @@ function Dashboard() {
   const [locationDistributionData, setLocationDistributionData] = useState([])
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   
   // 判断是否为管理员或员工
   const isStaffOrAdmin = user?.role === 'admin' || user?.role === 'staff'
 
   useEffect(() => {
     fetchData()
-  }, [])
+  }, [i18n.language])
 
   const fetchData = async () => {
     setLoading(true)
@@ -87,17 +87,20 @@ function Dashboard() {
           )
           return {
             date: date.format('MM-DD'),
-            访客数: dayReservations.reduce((sum, r) => sum + (r.visitor_count || 0), 0),
-            预约数: dayReservations.length
+            [t('dashboard.chart.visitors')]: dayReservations.reduce((sum, r) => sum + (r.visitor_count || 0), 0),
+            [t('dashboard.chart.reservations')]: dayReservations.length
           }
         })
         setVisitorTrendData(weekendTrendData)
         
         // 生成地点分布数据
         const locationStats = {}
+        const isEnglish = i18n.language === 'en'
         reservations.forEach(r => {
-          if (r.location_name) {
-            locationStats[r.location_name] = (locationStats[r.location_name] || 0) + 1
+          // 根据当前语言选择地点名称
+          const locationName = isEnglish && r.location_name_en ? r.location_name_en : r.location_name
+          if (locationName) {
+            locationStats[locationName] = (locationStats[locationName] || 0) + 1
           }
         })
         const locationData = Object.entries(locationStats)
@@ -307,8 +310,8 @@ function Dashboard() {
                     <YAxis />
                     <Tooltip />
                     <Legend />
-                    <Line type="monotone" dataKey="访客数" stroke="#6b2c91" strokeWidth={2} />
-                    <Line type="monotone" dataKey="预约数" stroke="#4a9b8e" strokeWidth={2} />
+                    <Line type="monotone" dataKey={t('dashboard.chart.visitors')} stroke="#6b2c91" strokeWidth={2} />
+                    <Line type="monotone" dataKey={t('dashboard.chart.reservations')} stroke="#4a9b8e" strokeWidth={2} />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
@@ -328,7 +331,10 @@ function Dashboard() {
                       cx="50%"
                       cy="50%"
                       labelLine={true}
-                      label={(entry) => `${entry.name} (${entry.value})`}
+                      label={(entry) => {
+                        const firstName = entry.name.split(' ')[0]
+                        return `${firstName} (${entry.value})`
+                      }}
                       outerRadius={100}
                       fill="#8884d8"
                       dataKey="value"

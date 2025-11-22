@@ -1,5 +1,5 @@
 """
-地点管理路由
+Location Management Routes
 """
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
@@ -29,25 +29,25 @@ class UpdateLocationRequest(BaseModel):
 @locations_bp.route('', methods=['GET'])
 def get_locations():
     """
-    获取地点列表
+    Get location list
     
     GET /api/v1/locations?available=true
     """
     try:
-        # 获取查询参数
+        # Get查询参数
         available = request.args.get('available')
         
-        # 构建查询
+        # Build查询
         query = Location.query
         
         if available:
             is_available = available.lower() == 'true'
             query = query.filter_by(is_available=is_available)
         
-        # 查询所有地点
+        # Query所有地点
         locations = query.all()
         
-        # 转换为字典
+        # Convert为字典
         data = [location.to_dict() for location in locations]
         
         return success_response(data=data)
@@ -71,7 +71,7 @@ def get_location(location_id):
         
         if not location:
             return error_response(
-                message='地点不存在',
+                message='Location not found',
                 code=404,
                 error_code='LOC_001'
             )
@@ -90,26 +90,26 @@ def get_location(location_id):
 @role_required(UserRole.ADMIN)
 def update_location(location_id):
     """
-    更新地点信息（仅管理员）
+    Update location信息（仅管理员）
     
     PUT /api/v1/locations/{location_id}
     """
     try:
-        # 获取地点
+        # Get地点
         location = Location.query.get(location_id)
         
         if not location:
             return error_response(
-                message='地点不存在',
+                message='Location not found',
                 code=404,
                 error_code='LOC_001'
             )
         
-        # 解析请求数据
+        # Parse请求数据
         data = request.get_json()
         req = UpdateLocationRequest(**data)
         
-        # 更新字段（仅更新提供的字段）
+        # Update字段（仅更新提供的字段）
         if req.location_name is not None:
             location.location_name = req.location_name
         if req.building is not None:
@@ -125,10 +125,10 @@ def update_location(location_id):
         if req.is_available is not None:
             location.is_available = req.is_available
         
-        # 处理时间字段
+        # Process时间字段
         if req.opening_time is not None:
             if req.opening_time:
-                # 解析时间字符串 "HH:MM:SS" 或 "HH:MM"
+                # Parse时间字符串 "HH:MM:SS" 或 "HH:MM"
                 try:
                     time_parts = req.opening_time.split(':')
                     location.opening_time = time(

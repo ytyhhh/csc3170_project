@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Card, Table, Button, Modal, Form, Input, DatePicker, Switch, message, Tag, Space, Popconfirm } from 'antd'
 import { UserDeleteOutlined, PlusOutlined, EditOutlined, DeleteOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons'
 import { blacklistAPI } from '../../services/api'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 
 function AdminBlacklist() {
+  const { t } = useTranslation()
   const [loading, setLoading] = useState(false)
   const [blacklist, setBlacklist] = useState([])
   const [modalVisible, setModalVisible] = useState(false)
@@ -34,7 +36,7 @@ function AdminBlacklist() {
       setBlacklist(data)
       setPagination(prev => ({ ...prev, total }))
     } catch (error) {
-      message.error('获取黑名单列表失败')
+      message.error(t('admin.blacklist.fetchFailed'))
     } finally {
       setLoading(false)
     }
@@ -59,10 +61,10 @@ function AdminBlacklist() {
   const handleDelete = async (id) => {
     try {
       await blacklistAPI.removeFromBlacklist(id)
-      message.success('已移除黑名单')
+      message.success(t('admin.blacklist.removeSuccess'))
       fetchBlacklist()
     } catch (error) {
-      message.error('移除失败')
+      message.error(t('admin.blacklist.removeFailed'))
     }
   }
 
@@ -78,10 +80,10 @@ function AdminBlacklist() {
       if (editingItem) {
         // 更新
         await blacklistAPI.updateBlacklist(editingItem.blacklist_id, data)
-        message.success('更新成功')
+        message.success(t('admin.blacklist.updateSuccess'))
       } else {
         // 新增 - 需要user_id
-        message.error('请使用预约管理页面添加用户到黑名单')
+        message.error(t('admin.blacklist.addFromReservation'))
         setModalVisible(false)
         return
       }
@@ -93,82 +95,82 @@ function AdminBlacklist() {
         // 表单验证错误
         return
       }
-      message.error(editingItem ? '更新失败' : '添加失败')
+      message.error(t('admin.blacklist.updateFailed'))
     }
   }
 
   const getStatusTag = (item) => {
     if (!item.is_active) {
-      return <Tag color="default">已解除</Tag>
+      return <Tag color="default">{t('admin.blacklist.status.expired')}</Tag>
     }
     
     if (item.ban_until) {
       const isExpired = dayjs(item.ban_until).isBefore(dayjs())
       if (isExpired) {
-        return <Tag color="orange">已过期</Tag>
+        return <Tag color="orange">{t('admin.blacklist.status.expired')}</Tag>
       }
-      return <Tag color="red">临时封禁</Tag>
+      return <Tag color="red">{t('admin.blacklist.status.active')}</Tag>
     }
     
-    return <Tag color="volcano">永久封禁</Tag>
+    return <Tag color="volcano">{t('admin.blacklist.status.permanent')}</Tag>
   }
 
   const columns = [
     {
-      title: '用户名',
+      title: t('admin.blacklist.columns.username'),
       dataIndex: ['user', 'username'],
       key: 'username',
       render: (text) => text || '-',
     },
     {
-      title: '邮箱',
+      title: t('admin.blacklist.columns.email'),
       dataIndex: ['user', 'email'],
       key: 'email',
       render: (text) => text || '-',
     },
     {
-      title: '手机',
+      title: t('admin.blacklist.columns.phone'),
       dataIndex: ['user', 'phone'],
       key: 'phone',
       render: (text) => text || '-',
     },
     {
-      title: '单位',
+      title: t('common.affiliation'),
       dataIndex: ['user', 'affiliation'],
       key: 'affiliation',
       render: (text) => text || '-',
     },
     {
-      title: '封禁原因',
+      title: t('admin.blacklist.columns.reason'),
       dataIndex: 'reason',
       key: 'reason',
       ellipsis: true,
     },
     {
-      title: '状态',
+      title: t('admin.blacklist.columns.status'),
       key: 'status',
       render: (_, record) => getStatusTag(record),
     },
     {
-      title: '封禁时间',
+      title: t('admin.blacklist.columns.createdAt'),
       dataIndex: 'banned_at',
       key: 'banned_at',
       render: (date) => date ? dayjs(date).format('YYYY-MM-DD HH:mm') : '-',
     },
     {
-      title: '解禁时间',
+      title: t('admin.blacklist.columns.banUntil'),
       dataIndex: 'ban_until',
       key: 'ban_until',
-      render: (date) => date ? dayjs(date).format('YYYY-MM-DD HH:mm') : '永久',
+      render: (date) => date ? dayjs(date).format('YYYY-MM-DD HH:mm') : t('admin.blacklist.status.permanent'),
     },
     {
-      title: '操作人',
+      title: t('common.createdBy'),
       dataIndex: ['banned_by_user', 'username'],
       key: 'banned_by',
       render: (text) => text || '-',
     },
     {
-      title: '操作',
+      title: t('admin.blacklist.columns.actions'),
       key: 'action',
       fixed: 'right',
       width: 180,
@@ -180,14 +182,13 @@ function AdminBlacklist() {
             icon={<EditOutlined />}
             onClick={() => handleEdit(record)}
           >
-            编辑
+            {t('admin.blacklist.actions.edit')}
           </Button>
           <Popconfirm
-            title="确定要移除此用户吗？"
-            description="移除后用户可以正常使用系统"
+            title={t('admin.blacklist.confirmRemove')}
             onConfirm={() => handleDelete(record.blacklist_id)}
-            okText="确定"
-            cancelText="取消"
+            okText={t('common.confirm')}
+            cancelText={t('common.cancel')}
           >
             <Button
               type="link"
@@ -196,7 +197,7 @@ function AdminBlacklist() {
               icon={<DeleteOutlined />}
               disabled={!record.is_active}
             >
-              移除
+              {t('admin.blacklist.actions.remove')}
             </Button>
           </Popconfirm>
         </Space>
@@ -210,7 +211,7 @@ function AdminBlacklist() {
         title={
           <Space>
             <UserDeleteOutlined />
-            <span>黑名单管理</span>
+            <span>{t('admin.blacklist.title')}</span>
           </Space>
         }
         extra={
@@ -219,7 +220,7 @@ function AdminBlacklist() {
             icon={<PlusOutlined />}
             onClick={handleAdd}
           >
-            添加黑名单
+            {t('admin.blacklist.actions.add')}
           </Button>
         }
       >
@@ -231,7 +232,7 @@ function AdminBlacklist() {
           pagination={{
             ...pagination,
             showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条记录`,
+            showTotal: (total) => `${t('common.total')} ${total} ${t('common.records')}`,
             onChange: (page, pageSize) => {
               setPagination({ ...pagination, current: page, pageSize })
             },
@@ -241,12 +242,12 @@ function AdminBlacklist() {
       </Card>
 
       <Modal
-        title={editingItem ? '编辑黑名单' : '添加黑名单'}
+        title={editingItem ? t('admin.blacklist.modal.editTitle') : t('admin.blacklist.actions.add')}
         open={modalVisible}
         onOk={handleSubmit}
         onCancel={() => setModalVisible(false)}
-        okText="保存"
-        cancelText="取消"
+        okText={t('common.save')}
+        cancelText={t('common.cancel')}
         width={600}
       >
         {!editingItem && (
@@ -258,8 +259,7 @@ function AdminBlacklist() {
             marginBottom: '16px'
           }}>
             <p style={{ margin: 0 }}>
-              💡 提示：要添加用户到黑名单，请前往<strong>预约管理</strong>页面，
-              在具体预约记录中选择"加入黑名单"操作。
+              💡 {t('admin.blacklist.addFromReservation')}
             </p>
           </div>
         )}
@@ -273,24 +273,23 @@ function AdminBlacklist() {
         >
           <Form.Item
             name="reason"
-            label="封禁原因"
-            rules={[{ required: true, message: '请输入封禁原因' }]}
+            label={t('admin.blacklist.modal.reason')}
+            rules={[{ required: true, message: t('admin.blacklist.modal.reasonPlaceholder') }]}
           >
             <Input.TextArea
               rows={4}
-              placeholder="请输入封禁原因，如：多次预约未到场、违反规定等"
+              placeholder={t('admin.blacklist.modal.reasonPlaceholder')}
             />
           </Form.Item>
 
           <Form.Item
             name="ban_until"
-            label="解禁时间"
-            tooltip="不设置则为永久封禁"
+            label={t('admin.blacklist.modal.banUntil')}
           >
             <DatePicker
               showTime
               format="YYYY-MM-DD HH:mm:ss"
-              placeholder="选择解禁时间（可选）"
+              placeholder={t('admin.blacklist.modal.banUntilPlaceholder')}
               style={{ width: '100%' }}
               disabledDate={(current) => current && current < dayjs().startOf('day')}
             />
@@ -299,12 +298,12 @@ function AdminBlacklist() {
           {editingItem && (
             <Form.Item
               name="is_active"
-              label="封禁状态"
+              label={t('admin.blacklist.modal.isActive')}
               valuePropName="checked"
             >
               <Switch
-                checkedChildren="生效中"
-                unCheckedChildren="已解除"
+                checkedChildren={t('admin.blacklist.status.active')}
+                unCheckedChildren={t('admin.blacklist.status.expired')}
               />
             </Form.Item>
           )}

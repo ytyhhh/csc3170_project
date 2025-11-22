@@ -1,13 +1,13 @@
 -- =========================================================
--- CUHK(SZ) 访客管理系统 - 测试数据脚本
--- 版本: 1.0
--- 日期: 2025-10-30
--- 用途：插入测试数据，用于开发和演示
+-- CUHK(SZ) Visitor Management System - Test Data Script
+-- Version: 1.0
+-- Date: 2025-10-30
+-- Purpose: Insert test data for development and demonstration
 -- =========================================================
 
 USE visitor_management;
 
--- 清空所有表数据（谨慎使用！）
+-- Clear all table data (use with caution!)
 SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE CheckIns;
 TRUNCATE TABLE Notifications;
@@ -20,67 +20,67 @@ TRUNCATE TABLE SystemConfig;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- =========================================================
--- 1. 插入用户数据
+-- 1. Insert User Data
 -- =========================================================
 
--- 管理员账户 (密码: admin123 / staff123，使用bcrypt哈希)
+-- Admin accounts (password: admin123 / staff123, using bcrypt hash)
 INSERT INTO Users (username, password_hash, email, phone, role, affiliation, status) VALUES
 ('admin', '$2b$12$nJOx9T92MEAh5Dzy49RBTOHnuaEguCBKFZmASSr40/Pgy757PzuwW', 'admin@cuhk.edu.cn', '13800138000', 'admin', 'CUHK(SZ)', 'active'),
 ('staff_wang', '$2b$12$pN.yg7p.0qUIrYvO0XHxmOneSRv3/7vHG46c2JM4irfRSDjqFiKZe', 'wang.staff@cuhk.edu.cn', '13800138001', 'staff', 'CUHK(SZ)', 'active'),
 ('staff_li', '$2b$12$pN.yg7p.0qUIrYvO0XHxmOneSRv3/7vHG46c2JM4irfRSDjqFiKZe', 'li.staff@cuhk.edu.cn', '13800138002', 'staff', 'CUHK(SZ)', 'active');
 
--- 访客账户（不同类型）(密码: visitor123，使用bcrypt哈希)
+-- Visitor accounts (different types) (password: visitor123, using bcrypt hash)
 INSERT INTO Users (username, password_hash, email, phone, role, affiliation, status) VALUES
--- 家长
-('zhang_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'zhang.parent@gmail.com', '13900139001', 'visitor', '家长', 'active'),
-('liu_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'liu.parent@gmail.com', '13900139002', 'visitor', '家长', 'active'),
-('wang_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'wang.parent@163.com', '13900139003', 'visitor', '家长', 'active'),
+-- Parents
+('zhang_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'zhang.parent@gmail.com', '13900139001', 'visitor', 'Parent', 'active'),
+('liu_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'liu.parent@gmail.com', '13900139002', 'visitor', 'Parent', 'active'),
+('wang_parent', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'wang.parent@163.com', '13900139003', 'visitor', 'Parent', 'active'),
 
--- 校友
-('chen_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'chen.alumni@alumni.cuhk.edu.cn', '13900139004', 'visitor', '校友', 'active'),
-('li_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'li.alumni@alumni.cuhk.edu.cn', '13900139005', 'visitor', '校友', 'active'),
-('zhao_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'zhao.alumni@gmail.com', '13900139006', 'visitor', '校友', 'active'),
+-- Alumni
+('chen_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'chen.alumni@alumni.cuhk.edu.cn', '13900139004', 'visitor', 'Alumni', 'active'),
+('li_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'li.alumni@alumni.cuhk.edu.cn', '13900139005', 'visitor', 'Alumni', 'active'),
+('zhao_alumni', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'zhao.alumni@gmail.com', '13900139006', 'visitor', 'Alumni', 'active'),
 
--- 企业合作伙伴
-('tencent_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@tencent.com', '13900139007', 'visitor', '腾讯', 'active'),
-('huawei_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@huawei.com', '13900139008', 'visitor', '华为', 'active'),
-('alibaba_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@alibaba.com', '13900139009', 'visitor', '阿里巴巴', 'active'),
+-- Corporate partners
+('tencent_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@tencent.com', '13900139007', 'visitor', 'Tencent', 'active'),
+('huawei_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@huawei.com', '13900139008', 'visitor', 'Huawei', 'active'),
+('alibaba_rep', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'partner@alibaba.com', '13900139009', 'visitor', 'Alibaba', 'active'),
 
--- 临时访客
-('temp_visitor1', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor1@example.com', '13900139010', 'visitor', '其他', 'active'),
-('temp_visitor2', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor2@example.com', '13900139011', 'visitor', '其他', 'active'),
-('temp_visitor3', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor3@example.com', '13900139012', 'visitor', '其他', 'active'),
+-- Temporary visitors
+('temp_visitor1', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor1@example.com', '13900139010', 'visitor', 'Other', 'active'),
+('temp_visitor2', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor2@example.com', '13900139011', 'visitor', 'Other', 'active'),
+('temp_visitor3', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'visitor3@example.com', '13900139012', 'visitor', 'Other', 'active'),
 
--- 问题用户（用于测试黑名单）
-('problem_user', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'problem@example.com', '13900139099', 'visitor', '其他', 'active');
-
-
--- =========================================================
--- 2. 插入地点数据
--- =========================================================
-
-INSERT INTO Locations (location_name, building, floor, capacity, description, is_available) VALUES
--- 主要访问地点（11个）
-('道远楼', '道远楼', NULL, 50, '道远楼访问区域，主要用于学术活动和会议', TRUE),
-('教学楼', '教学楼', NULL, 100, '教学楼访问区域，可参观教室和公共区域', TRUE),
-('会议楼', '会议楼', NULL, 80, '会议楼访问区域，主要用于商务洽谈和会议', TRUE),
-('图书馆', '图书馆', NULL, 150, '图书馆访问区域，开放参观和阅览', TRUE),
-('体育馆', '体育馆', NULL, 200, '体育馆访问区域，可参观体育设施', TRUE),
-('科研楼', '科研楼', NULL, 30, '科研楼访问区域，需预约参观实验室和科研展示', TRUE),
-('薯塔', '薯塔', NULL, 100, '薯塔访问区域，学生生活和活动中心', TRUE),
-('逸夫书院', '逸夫书院', NULL, 80, '逸夫书院访问区域，学生宿舍和活动空间', TRUE),
-('上园', '上园', NULL, 120, '上园区域，暂时不对外开放', FALSE),
-('音乐学院', '音乐学院', NULL, 60, '音乐学院访问区域，可参观音乐厅和排练室', TRUE),
-('医学院', '医学院', NULL, 50, '医学院访问区域，暂时不对外开放', FALSE);
+-- Problem user (for testing blacklist)
+('problem_user', '$2b$12$SHJuTV0mZvWi3W/O/e6Q7.4j0eR2JVP4GnC2JrHMpPxHwhRM9hK1y', 'problem@example.com', '13900139099', 'visitor', 'Other', 'active');
 
 
 -- =========================================================
--- 3. 插入预约数据（多种状态）
+-- 2. Insert Location Data
 -- =========================================================
 
--- 3.1 已批准的预约（今天和未来）
+INSERT INTO Locations (location_name, location_name_en, building, building_en, floor, capacity, description, description_en, is_available) VALUES
+-- Main visiting locations (11 locations)
+('道远楼', 'Daoyuan Building', '道远楼', 'Daoyuan Building', NULL, 50, '道远楼访问区域，主要用于学术活动和会议', 'Conference and meeting rooms', TRUE),
+('教学楼', 'Teaching Building', '教学楼', 'Teaching Building', NULL, 100, '教学楼访问区域，可参观教室和公共区域', 'Lecture halls and classrooms', TRUE),
+('会议楼', 'Conference Building', '会议楼', 'Conference Building', NULL, 80, '会议楼访问区域，主要用于商务洽谈和会议', 'Conference and meeting facilities', TRUE),
+('图书馆', 'Library', '图书馆', 'Library', NULL, 150, '图书馆访问区域，开放参观和阅览', 'Study and discussion rooms', TRUE),
+('体育馆', 'Gymnasium', '体育馆', 'Gymnasium', NULL, 200, '体育馆访问区域，可参观体育设施', 'Sports and fitness facilities', TRUE),
+('科研楼', 'Research Building', '科研楼', 'Research Building', NULL, 30, '科研楼访问区域，需预约参观实验室和科研展示', 'Research laboratories', TRUE),
+('薯塔', 'Potato Tower', '薯塔', 'Potato Tower', NULL, 100, '薯塔访问区域，学生生活和活动中心', 'Campus landmark and observation deck', TRUE),
+('逸夫书院', 'Yifu College', '逸夫书院', 'Yifu College', NULL, 80, '逸夫书院访问区域，学生宿舍和活动空间', 'College activity spaces', TRUE),
+('上园', 'Upper Campus', '上园', 'Upper Campus', NULL, 120, '上园区域，暂时不对外开放', 'Garden area (currently unavailable)', FALSE),
+('音乐学院', 'Music Academy', '音乐学院', 'Music Academy', NULL, 60, '音乐学院访问区域，可参观音乐厅和排练室', 'Concert hall and music facilities (currently unavailable)', TRUE),
+('医学院', 'Medical School', '医学院', 'Medical School', NULL, 50, '医学院访问区域，暂时不对外开放', 'Medical facilities (currently unavailable)', FALSE);
+
+
+-- =========================================================
+-- 3. Insert Reservation Data (Multiple Statuses)
+-- =========================================================
+
+-- 3.1 Approved reservations (today and future)
 INSERT INTO Reservations (visitor_id, visit_date, visit_time_start, visit_time_end, location_id, purpose, status, reviewer_id, review_time, review_comment, created_at) VALUES
--- 今天的预约
+-- Today's reservations
 (4, CURDATE(), '09:00:00', '11:00:00', 1, '家长参观校园', 'approved', 2, NOW() - INTERVAL 1 DAY, '欢迎访问', NOW() - INTERVAL 2 DAY),
 (5, CURDATE(), '10:00:00', '12:00:00', 3, '家长了解招生信息', 'approved', 2, NOW() - INTERVAL 1 DAY, '已安排接待', NOW() - INTERVAL 2 DAY),
 (7, CURDATE(), '14:00:00', '16:00:00', 7, '校友返校参观', 'approved', 3, NOW() - INTERVAL 1 DAY, '欢迎回校', NOW() - INTERVAL 2 DAY),
@@ -122,23 +122,23 @@ INSERT INTO Reservations (visitor_id, visit_date, visit_time_start, visit_time_e
 
 
 -- =========================================================
--- 4. 插入签到数据
+-- 4. Insert Check-in Data
 -- =========================================================
 
--- 为已批准和已完成的预约创建签到记录
--- 今天的预约（部分已签到）
+-- Create check-in records for approved and completed reservations
+-- Today's reservations (some checked in)
 INSERT INTO CheckIns (reservation_id, checkin_time, checkout_time, qr_code, status) VALUES
 (1, CONCAT(CURDATE(), ' 08:55:00'), NULL, 'QR00000001', 'checked_in'),
 (2, CONCAT(CURDATE(), ' 09:58:00'), NULL, 'QR00000002', 'checked_in'),
 (3, NULL, NULL, 'QR00000003', 'not_arrived');
 
--- 明天的预约（未签到）
+-- Tomorrow's reservations (not checked in)
 INSERT INTO CheckIns (reservation_id, checkin_time, checkout_time, qr_code, status) VALUES
 (4, NULL, NULL, 'QR00000004', 'not_arrived'),
 (5, NULL, NULL, 'QR00000005', 'not_arrived'),
 (6, NULL, NULL, 'QR00000006', 'not_arrived');
 
--- 已完成的历史预约（已签到签出）
+-- Completed historical reservations (checked in and out)
 INSERT INTO CheckIns (reservation_id, checkin_time, checkout_time, qr_code, status) VALUES
 (18, CONCAT(CURDATE() - INTERVAL 1 DAY, ' 08:55:00'), CONCAT(CURDATE() - INTERVAL 1 DAY, ' 11:05:00'), 'QR00000018', 'checked_out'),
 (19, CONCAT(CURDATE() - INTERVAL 2 DAY, ' 13:58:00'), CONCAT(CURDATE() - INTERVAL 2 DAY, ' 16:10:00'), 'QR00000019', 'checked_out'),
@@ -148,76 +148,76 @@ INSERT INTO CheckIns (reservation_id, checkin_time, checkout_time, qr_code, stat
 
 
 -- =========================================================
--- 5. 插入通知数据
+-- 5. Insert Notification Data
 -- =========================================================
 
 INSERT INTO Notifications (user_id, reservation_id, message, type, is_read, created_at) VALUES
--- 访客收到的通知
-(4, 1, CONCAT('您的预约已通过审批！预约日期：', CURDATE()), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
-(5, 2, CONCAT('您的预约已通过审批！预约日期：', CURDATE()), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
-(7, 3, CONCAT('您的预约已通过审批！预约日期：', CURDATE()), 'approval', FALSE, NOW() - INTERVAL 1 DAY),
-(6, 4, '🔔 访问提醒：您预约明天访问，请准时到达！', 'reminder', FALSE, NOW() - INTERVAL 2 HOUR),
-(13, 15, '您的预约未通过审批。原因：营业时间为9:00-18:00', 'denial', FALSE, NOW() - INTERVAL 2 HOUR),
+-- Notifications received by visitors
+(4, 1, CONCAT('Your reservation has been approved! Date: ', CURDATE()), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
+(5, 2, CONCAT('Your reservation has been approved! Date: ', CURDATE()), 'approval', TRUE, NOW() - INTERVAL 1 DAY),
+(7, 3, CONCAT('Your reservation has been approved! Date: ', CURDATE()), 'approval', FALSE, NOW() - INTERVAL 1 DAY),
+(6, 4, '🔔 Visit Reminder: You have a reservation tomorrow, please arrive on time!', 'reminder', FALSE, NOW() - INTERVAL 2 HOUR),
+(13, 15, 'Your reservation was not approved. Reason: Business hours are 9:00-18:00', 'denial', FALSE, NOW() - INTERVAL 2 HOUR),
 
--- 管理员收到的通知
-(2, 10, '新的预约待审批：了解本科专业设置', 'system', FALSE, NOW() - INTERVAL 3 HOUR),
-(2, 11, '新的预约待审批：参观校园环境', 'system', FALSE, NOW() - INTERVAL 5 HOUR),
-(3, 12, '新的预约待审批：拜访老师', 'system', TRUE, NOW() - INTERVAL 1 DAY);
+-- Notifications received by admins
+(2, 10, 'New reservation pending approval: Undergraduate program inquiry', 'system', FALSE, NOW() - INTERVAL 3 HOUR),
+(2, 11, 'New reservation pending approval: Campus visit', 'system', FALSE, NOW() - INTERVAL 5 HOUR),
+(3, 12, 'New reservation pending approval: Visit teacher', 'system', TRUE, NOW() - INTERVAL 1 DAY);
 
 
 -- =========================================================
--- 6. 插入审计日志
+-- 6. Insert Audit Log Data
 -- =========================================================
 
 INSERT INTO AuditLogs (reservation_id, operator_id, action, old_status, new_status, details, ip_address, timestamp) VALUES
--- 创建操作
-(1, 4, 'create', NULL, 'pending', '创建预约：家长参观校园', '192.168.1.100', NOW() - INTERVAL 2 DAY),
-(2, 5, 'create', NULL, 'pending', '创建预约：家长了解招生信息', '192.168.1.101', NOW() - INTERVAL 2 DAY),
+-- Create operations
+(1, 4, 'create', NULL, 'pending', 'Reservation created: Parent campus visit', '192.168.1.100', NOW() - INTERVAL 2 DAY),
+(2, 5, 'create', NULL, 'pending', 'Reservation created: Parent admission inquiry', '192.168.1.101', NOW() - INTERVAL 2 DAY),
 
--- 审批操作
-(1, 2, 'approve', 'pending', 'approved', '审批通过', '192.168.1.10', NOW() - INTERVAL 1 DAY),
-(2, 2, 'approve', 'pending', 'approved', '审批通过', '192.168.1.10', NOW() - INTERVAL 1 DAY),
-(3, 3, 'approve', 'pending', 'approved', '审批通过', '192.168.1.11', NOW() - INTERVAL 1 DAY),
+-- Approval operations
+(1, 2, 'approve', 'pending', 'approved', 'Approved', '192.168.1.10', NOW() - INTERVAL 1 DAY),
+(2, 2, 'approve', 'pending', 'approved', 'Approved', '192.168.1.10', NOW() - INTERVAL 1 DAY),
+(3, 3, 'approve', 'pending', 'approved', 'Approved', '192.168.1.11', NOW() - INTERVAL 1 DAY),
 
--- 拒绝操作
-(15, 2, 'deny', 'pending', 'denied', '超出营业时间', '192.168.1.10', NOW() - INTERVAL 2 HOUR),
-(16, 3, 'deny', 'pending', 'denied', '超出营业时间', '192.168.1.11', NOW() - INTERVAL 1 DAY),
+-- Denial operations
+(15, 2, 'deny', 'pending', 'denied', 'Outside business hours', '192.168.1.10', NOW() - INTERVAL 2 HOUR),
+(16, 3, 'deny', 'pending', 'denied', 'Outside business hours', '192.168.1.11', NOW() - INTERVAL 1 DAY),
 
--- 取消操作
-(17, 5, 'cancel', 'pending', 'cancelled', '访客主动取消', '192.168.1.101', NOW() - INTERVAL 1 DAY),
+-- Cancellation operations
+(17, 5, 'cancel', 'pending', 'cancelled', 'Visitor voluntarily cancelled', '192.168.1.101', NOW() - INTERVAL 1 DAY),
 
--- 完成操作
-(18, 4, 'update', 'approved', 'completed', '访问完成', '192.168.1.100', NOW() - INTERVAL 1 DAY);
+-- Completion operations
+(18, 4, 'update', 'approved', 'completed', 'Visit completed', '192.168.1.100', NOW() - INTERVAL 1 DAY);
 
 
 -- =========================================================
--- 7. 插入黑名单数据
+-- 7. Insert Blacklist Data
 -- =========================================================
 
 INSERT INTO Blacklist (user_id, reason, banned_by, banned_at, ban_until, is_active) VALUES
-(16, '多次预约未到场（no-show 3次）', 1, NOW() - INTERVAL 7 DAY, NOW() + INTERVAL 30 DAY, TRUE);
+(16, 'Multiple no-shows (3 times)', 1, NOW() - INTERVAL 7 DAY, NOW() + INTERVAL 30 DAY, TRUE);
 
 
 -- =========================================================
--- 8. 插入系统配置
+-- 8. Insert System Configuration
 -- =========================================================
 
 INSERT INTO SystemConfig (config_key, config_value, description) VALUES
-('business_start_time', '09:00:00', '营业开始时间'),
-('business_end_time', '18:00:00', '营业结束时间'),
-('max_advance_days', '30', '最多提前预约天数'),
-('max_duration_hours', '4', '单次预约最长时长（小时）'),
-('max_daily_reservations', '2', '每人每天最多预约次数'),
-('auto_approve', 'false', '是否自动审批'),
-('reminder_hours_before', '24', '访问前多少小时提醒')
+('business_start_time', '09:00:00', 'Business start time'),
+('business_end_time', '18:00:00', 'Business end time'),
+('max_advance_days', '30', 'Maximum advance booking days'),
+('max_duration_hours', '4', 'Maximum duration per reservation (hours)'),
+('max_daily_reservations', '2', 'Maximum reservations per person per day'),
+('auto_approve', 'false', 'Auto-approve reservations'),
+('reminder_hours_before', '24', 'Hours before visit to send reminder')
 ON DUPLICATE KEY UPDATE config_value = VALUES(config_value);
 
 
 -- =========================================================
--- 数据验证查询
+-- Data Validation Queries
 -- =========================================================
 
--- 统计各表数据量
+-- Count rows in each table
 SELECT 'Users' AS table_name, COUNT(*) AS row_count FROM Users
 UNION ALL
 SELECT 'Locations', COUNT(*) FROM Locations
@@ -234,7 +234,7 @@ SELECT 'Blacklist', COUNT(*) FROM Blacklist
 UNION ALL
 SELECT 'SystemConfig', COUNT(*) FROM SystemConfig;
 
--- 按状态统计预约
+-- Reservations by status
 SELECT 
     status,
     COUNT(*) AS count,
@@ -242,43 +242,43 @@ SELECT
 FROM Reservations
 GROUP BY status;
 
--- 今日访客统计
+-- Today's visitor statistics
 SELECT 
     COUNT(*) AS today_total,
     SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS today_approved
 FROM Reservations
 WHERE visit_date = CURDATE();
 
-SELECT '✅ 测试数据插入成功！' AS Status;
-SELECT '📊 数据统计：16个用户，11个地点，22个预约' AS Info;
+SELECT '✅ Test data inserted successfully!' AS Status;
+SELECT '📊 Data Statistics: 16 users, 11 locations, 22 reservations' AS Info;
 
 -- =========================================================
--- 测试数据说明：
+-- Test Data Summary:
 --
--- 用户：
--- - 3个管理员/工作人员
--- - 13个访客（家长、校友、企业合作伙伴、临时访客）
--- - 1个黑名单用户
+-- Users:
+-- - 3 admins/staff members
+-- - 13 visitors (parents, alumni, corporate partners, temporary visitors)
+-- - 1 blacklisted user
 --
--- 地点：
--- - 11个主要访问地点（道远楼、教学楼、会议楼、图书馆、体育馆、科研楼、薯塔、逸夫书院、上园、音乐学院、医学院）
--- - 9个可用，2个不可用（上园、医学院暂时关闭）
--- - 开放时间：仅公休日（周六、周日）09:00-18:00
+-- Locations:
+-- - 11 main visiting locations (Daoyuan Building, Teaching Building, Conference Building, Library, Gymnasium, Research Building, Potato Tower, Yifu College, Upper Campus, Music Academy, Medical School)
+-- - 9 available, 2 unavailable (Upper Campus, Medical School temporarily closed)
+-- - Open hours: Weekends only (Saturday, Sunday) 09:00-18:00
 --
--- 预约：（共22个）
--- - 今天：3个已批准
--- - 未来：6个已批准，5个待审批
--- - 历史：5个已完成，2个已拒绝，1个已取消
--- - 按状态分布：9个approved，5个pending，2个denied，1个cancelled，5个completed
+-- Reservations: (22 total)
+-- - Today: 3 approved
+-- - Future: 6 approved, 5 pending
+-- - Historical: 5 completed, 2 denied, 1 cancelled
+-- - Status distribution: 9 approved, 5 pending, 2 denied, 1 cancelled, 5 completed
 --
--- 签到：
--- - 今天：2个已签到，1个未到
--- - 历史：5个已完成签到签出
+-- Check-ins:
+-- - Today: 2 checked in, 1 not arrived
+-- - Historical: 5 completed check-ins and check-outs
 --
--- 这些数据可以用于：
--- - 功能测试
--- - 演示系统
--- - 压力测试
--- - 报表生成
+-- This data can be used for:
+-- - Functional testing
+-- - System demonstration
+-- - Stress testing
+-- - Report generation
 -- =========================================================
 

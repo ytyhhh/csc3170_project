@@ -15,7 +15,19 @@
     "error": "操作失败",
     "welcome": "欢迎",
     "detail": "详情",
-    "createTime": "创建时间"
+    "createTime": "创建时间",
+    "systemTitle": "香港中文大学（深圳）访客管理系统",
+    "affiliation": "单位",
+    "createdBy": "操作人",
+    "total": "共",
+    "records": "条记录",
+    "phone": "联系方式",
+    "email": "邮箱",
+    "roles": {
+      "visitor": "访客",
+      "admin": "管理员",
+      "staff": "员工"
+    }
   },
   "nav": {
     "home": "首页",
@@ -47,7 +59,11 @@
     "reports": "统计报表",
     "visitorTrend": "周末访客趋势",
     "locationDistribution": "地点使用分布",
-    "noRecentReservations": "暂无最近预约"
+    "noRecentReservations": "暂无最近预约",
+    "chart": {
+      "visitors": "访客数",
+      "reservations": "预约数"
+    }
   },
   "locations": {
     "title": "访问地点列表",
@@ -63,7 +79,34 @@
     "status": "状态",
     "description": "描述",
     "noLocations": "暂无地点信息",
-    "fetchFailed": "获取地点列表失败"
+    "fetchFailed": "获取地点列表失败",
+    "editLocation": "编辑地点",
+    "editLocationInfo": "编辑地点信息",
+    "updateSuccess": "地点信息更新成功",
+    "updateFailed": "更新失败",
+    "fillAllFields": "请填写所有必填字段",
+    "form": {
+      "locationName": "地点名称",
+      "enterLocationName": "请输入地点名称",
+      "building": "建筑",
+      "enterBuilding": "请输入建筑名称",
+      "buildingPlaceholder": "如：道远楼",
+      "floor": "楼层",
+      "floorPlaceholder": "如：3F",
+      "capacity": "容量",
+      "enterCapacity": "请输入容量",
+      "capacityPlaceholder": "可容纳人数",
+      "category": "类别",
+      "enterCategory": "请输入类别",
+      "categoryPlaceholder": "如：会议室",
+      "openingTime": "开放时间",
+      "selectOpeningTime": "选择开放时间",
+      "closingTime": "关闭时间",
+      "selectClosingTime": "选择关闭时间",
+      "description": "描述",
+      "descriptionPlaceholder": "请输入地点描述",
+      "isAvailable": "是否可用"
+    }
   },
   "reservations": {
     "myReservations": "我的预约",
@@ -76,6 +119,9 @@
     "purpose": "访问目的",
     "actions": "操作",
     "cancel": "取消",
+    "editReservation": "编辑预约",
+    "updateSuccess": "预约修改成功",
+    "updateFailed": "修改失败",
     "cancelConfirm": "确定要取消这个预约吗？",
     "status_pending": "待批准",
     "status_approved": "已批准",
@@ -99,6 +145,9 @@
     "endTimeRequired": "请选择结束时间",
     "visitorCount": "访客人数",
     "visitorCountPlaceholder": "请输入访客人数",
+    "visitorCountRequired": "请输入访客人数",
+    "visitorCountMin": "至少1人",
+    "visitorCountMax": "不能超过地点容量 {{max}} 人",
     "purpose": "访问目的",
     "purposeRequired": "请输入访问目的",
     "purposeMaxLength": "最多500个字符",
@@ -107,7 +156,10 @@
     "createSuccess": "预约创建成功！",
     "createFailed": "创建预约失败",
     "notice": "预约须知",
-    "noticeContent": "所有地点仅在公休日（周六日）09:00-18:00开放，请合理安排时间。"
+    "noticeContent": "所有地点仅在公休日（周六日）09:00-18:00开放，请合理安排时间。",
+    "invalidStartTimeRange": "开始时间必须在 09:00-18:00 之间",
+    "invalidEndTimeRange": "结束时间必须在 09:00-18:00 之间",
+    "endTimeBeforeStartTime": "结束时间必须晚于开始时间"
   },
   "checkin": {
     "title": "访客签到",
@@ -259,7 +311,8 @@
     "loginSuccess": "登录成功",
     "loginFailed": "登录失败",
     "registerSuccess": "注册成功",
-    "registerFailed": "注册失败"
+    "registerFailed": "注册失败",
+    "logoutSuccess": "退出登录成功"
   },
   "footer": {
     "copyright": "© 2025 CUHK(SZ) 访客管理系统. 保留所有权利.",
@@ -281,6 +334,108 @@
       "thu": "周四",
       "fri": "周五",
       "sat": "周六"
+    }
+  },
+  "admin": {
+    "reservations": {
+      "title": "预约管理",
+      "fetchFailed": "获取预约列表失败",
+      "approveSuccess": "预约已批准",
+      "approveFailed": "批准失败",
+      "denySuccess": "预约已拒绝",
+      "denyFailed": "拒绝失败",
+      "fillDenyReason": "请填写拒绝原因",
+      "blacklistSuccess": "已添加到黑名单",
+      "blacklistFailed": "添加黑名单失败",
+      "fillBlacklistReason": "请填写封禁原因",
+      "filter": {
+        "all": "全部",
+        "pending": "待审核",
+        "approved": "已批准",
+        "denied": "已拒绝",
+        "completed": "已完成"
+      },
+      "columns": {
+        "reservationId": "预约ID",
+        "username": "用户",
+        "location": "地点",
+        "visitDate": "访问日期",
+        "time": "时间",
+        "visitorCount": "访客人数",
+        "purpose": "访问目的",
+        "status": "状态",
+        "actions": "操作"
+      },
+      "actions": {
+        "approve": "批准",
+        "deny": "拒绝",
+        "detail": "详情",
+        "addToBlacklist": "加入黑名单"
+      },
+      "modal": {
+        "detailTitle": "预约详情",
+        "approveTitle": "批准预约",
+        "approveConfirm": "确认批准此预约申请？",
+        "denyTitle": "拒绝预约",
+        "denyConfirm": "确认拒绝此预约申请？请务必填写拒绝原因。",
+        "blacklistTitle": "添加到黑名单",
+        "blacklistConfirm": "确认将用户 {{username}} 添加到黑名单？",
+        "blacklistWarning": "黑名单用户将无法创建新预约",
+        "adminComment": "管理员备注",
+        "adminCommentPlaceholder": "请输入备注信息（选填）",
+        "denyReason": "拒绝原因",
+        "denyReasonPlaceholder": "请输入拒绝原因（必填）",
+        "blacklistReason": "封禁原因（必填）",
+        "blacklistReasonPlaceholder": "请输入封禁原因，如：多次预约未到场、违反规定等",
+        "banUntil": "解禁时间（可选，不设置则永久封禁）",
+        "banUntilPlaceholder": "选择解禁时间",
+        "basicInfo": "基本信息",
+        "timeInfo": "时间信息",
+        "otherInfo": "其他信息",
+        "createdAt": "创建时间",
+        "updatedAt": "更新时间",
+        "approvedBy": "审批人",
+        "approvedAt": "审批时间"
+      }
+    },
+    "blacklist": {
+      "title": "黑名单管理",
+      "fetchFailed": "获取黑名单列表失败",
+      "removeSuccess": "已移除黑名单",
+      "removeFailed": "移除失败",
+      "updateSuccess": "更新成功",
+      "updateFailed": "更新失败",
+      "addFromReservation": "请使用预约管理页面添加用户到黑名单",
+      "confirmRemove": "确定要移除此用户的黑名单记录吗？",
+      "columns": {
+        "blacklistId": "ID",
+        "username": "用户名",
+        "email": "邮箱",
+        "phone": "电话",
+        "reason": "封禁原因",
+        "banUntil": "封禁至",
+        "status": "状态",
+        "createdAt": "创建时间",
+        "actions": "操作"
+      },
+      "status": {
+        "active": "生效中",
+        "expired": "已过期",
+        "permanent": "永久"
+      },
+      "actions": {
+        "add": "添加黑名单",
+        "edit": "编辑",
+        "remove": "移除"
+      },
+      "modal": {
+        "editTitle": "编辑黑名单",
+        "reason": "封禁原因",
+        "reasonPlaceholder": "请输入封禁原因",
+        "banUntil": "封禁至",
+        "banUntilPlaceholder": "选择封禁结束日期（留空表示永久）",
+        "isActive": "是否生效"
+      }
     }
   }
 }

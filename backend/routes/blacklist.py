@@ -1,5 +1,5 @@
 """
-黑名单管理路由
+Blacklist Management Routes
 """
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required
@@ -32,17 +32,17 @@ class UpdateBlacklistRequest(BaseModel):
 @role_required(UserRole.STAFF, UserRole.ADMIN)
 def get_blacklist():
     """
-    获取黑名单列表
+    Get blacklist
     
     GET /api/v1/blacklist?is_active=true&page=1&limit=20
     """
     try:
-        # 获取查询参数
+        # Get查询参数
         is_active = request.args.get('is_active')
         page = int(request.args.get('page', 1))
         limit = int(request.args.get('limit', 20))
         
-        # 构建查询
+        # Build查询
         query = Blacklist.query
         
         if is_active is not None:
@@ -59,12 +59,12 @@ def get_blacklist():
         total = query.count()
         blacklist_items = query.offset((page - 1) * limit).limit(limit).all()
         
-        # 获取用户信息并转换为字典
+        # Get用户信息并转换为字典
         items = []
         for item in blacklist_items:
             item_dict = item.to_dict()
             
-            # 获取被封禁用户信息
+            # Get被封禁用户信息
             user = User.query.get(item.user_id)
             if user:
                 item_dict['user'] = {
@@ -74,7 +74,7 @@ def get_blacklist():
                     'affiliation': user.affiliation
                 }
             
-            # 获取操作人信息
+            # Get操作人信息
             banned_by_user = User.query.get(item.banned_by)
             if banned_by_user:
                 item_dict['banned_by_user'] = {
@@ -114,12 +114,12 @@ def add_to_blacklist():
     try:
         user = get_current_user()
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
         data = request.get_json()
         req = AddBlacklistRequest(**data)
         
-        # 检查用户是否存在
+        # Check用户是否存在
         target_user = User.query.get(req.user_id)
         if not target_user:
             return error_response(message='目标用户不存在', code=404)
@@ -128,7 +128,7 @@ def add_to_blacklist():
         if target_user.role == UserRole.ADMIN:
             return error_response(message='不能封禁管理员', code=403)
         
-        # 检查是否已在黑名单中
+        # Check是否已在黑名单中
         existing = Blacklist.query.filter_by(user_id=req.user_id).first()
         if existing and existing.is_active:
             return error_response(message='该用户已在黑名单中', code=400)
@@ -142,7 +142,7 @@ def add_to_blacklist():
             existing.is_active = True
             blacklist_item = existing
         else:
-            # 创建新的黑名单记录
+            # Create新的黑名单记录
             blacklist_item = Blacklist(
                 user_id=req.user_id,
                 reason=req.reason,
@@ -184,12 +184,12 @@ def update_blacklist(blacklist_id):
         blacklist_item = Blacklist.query.get(blacklist_id)
         
         if not blacklist_item:
-            return error_response(message='黑名单记录不存在', code=404)
+            return error_response(message='Blacklist record not found', code=404)
         
         data = request.get_json()
         req = UpdateBlacklistRequest(**data)
         
-        # 更新字段
+        # Update字段
         if req.reason is not None:
             blacklist_item.reason = req.reason
         
@@ -227,7 +227,7 @@ def remove_from_blacklist(blacklist_id):
         blacklist_item = Blacklist.query.get(blacklist_id)
         
         if not blacklist_item:
-            return error_response(message='黑名单记录不存在', code=404)
+            return error_response(message='Blacklist record not found', code=404)
         
         # 设置为非激活状态（软删除）
         blacklist_item.is_active = False
@@ -267,7 +267,7 @@ def check_blacklist_status(user_id):
                 data={'is_blacklisted': False}
             )
         
-        # 检查是否已过期
+        # Check是否已过期
         if blacklist_item.ban_until and blacklist_item.ban_until < datetime.now():  # 使用本地时间比较
             # 自动解除封禁
             blacklist_item.is_active = False

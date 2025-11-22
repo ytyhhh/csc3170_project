@@ -3,6 +3,7 @@ import { Card, Table, Tag, Button, Space, Modal, Input, message, Select, DatePic
 import { CheckOutlined, CloseOutlined, EyeOutlined, FilterOutlined, UserDeleteOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { adminAPI, blacklistAPI } from '../../services/api'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 import './AdminReservations.css'
 
@@ -11,6 +12,7 @@ const { Option } = Select
 const { RangePicker } = DatePicker
 
 function AdminReservations() {
+  const { t, i18n } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   
@@ -71,7 +73,7 @@ function AdminReservations() {
       setReservations(data)
     } catch (error) {
       console.error('获取预约列表失败:', error)
-      message.error('获取预约列表失败: ' + (error.response?.data?.message || error.message))
+      message.error(t('admin.reservations.fetchFailed') + ': ' + (error.response?.data?.message || error.message))
       setReservations([])
     } finally {
       setLoading(false)
@@ -84,37 +86,37 @@ function AdminReservations() {
       await adminAPI.approveReservation(selectedReservation.reservation_id, {
         admin_comment: adminComment
       })
-      message.success('预约已批准')
+      message.success(t('admin.reservations.approveSuccess'))
       setApproveModalVisible(false)
       setAdminComment('')
       fetchReservations()
     } catch (error) {
-      message.error('批准失败')
+      message.error(t('admin.reservations.approveFailed'))
     }
   }
 
   const handleDeny = async () => {
     if (!selectedReservation || !adminComment.trim()) {
-      message.warning('请填写拒绝原因')
+      message.warning(t('admin.reservations.fillDenyReason'))
       return
     }
     try {
       await adminAPI.denyReservation(selectedReservation.reservation_id, {
         admin_comment: adminComment
       })
-      message.success('预约已拒绝')
+      message.success(t('admin.reservations.denySuccess'))
       setDenyModalVisible(false)
       setAdminComment('')
       fetchReservations()
     } catch (error) {
-      message.error('拒绝失败')
+      message.error(t('admin.reservations.denyFailed'))
     }
   }
 
   const handleAddToBlacklist = async () => {
     if (!selectedReservation) return
     if (!blacklistReason.trim()) {
-      message.warning('请填写封禁原因')
+      message.warning(t('admin.reservations.fillBlacklistReason'))
       return
     }
     try {
@@ -123,7 +125,7 @@ function AdminReservations() {
         reason: blacklistReason,
         ban_until: banUntil ? banUntil.toISOString() : null,
       })
-      message.success('已添加到黑名单')
+      message.success(t('admin.reservations.blacklistSuccess'))
       setBlacklistModalVisible(false)
       setDetailModalVisible(false)
       setBlacklistReason('')
@@ -136,11 +138,11 @@ function AdminReservations() {
 
   const getStatusTag = (status) => {
     const statusConfig = {
-      pending: { color: 'orange', text: '待审批' },
-      approved: { color: 'green', text: '已批准' },
-      denied: { color: 'red', text: '已拒绝' },
-      completed: { color: 'blue', text: '已完成' },
-      cancelled: { color: 'default', text: '已取消' },
+      pending: { color: 'orange', text: t('admin.reservations.filter.pending') },
+      approved: { color: 'green', text: t('admin.reservations.filter.approved') },
+      denied: { color: 'red', text: t('admin.reservations.filter.denied') },
+      completed: { color: 'blue', text: t('admin.reservations.filter.completed') },
+      cancelled: { color: 'default', text: t('common.cancel') },
     }
     const config = statusConfig[status] || { color: 'default', text: status }
     return <Tag color={config.color}>{config.text}</Tag>
@@ -148,57 +150,60 @@ function AdminReservations() {
 
   const columns = [
     {
-      title: 'ID',
+      title: t('admin.reservations.columns.reservationId'),
       dataIndex: 'reservation_id',
       key: 'reservation_id',
       width: 70,
     },
     {
-      title: '申请人',
+      title: t('admin.reservations.columns.username'),
       dataIndex: 'username',
       key: 'username',
     },
     {
-      title: '联系方式',
+      title: t('common.phone'),
       dataIndex: 'phone',
       key: 'phone',
     },
     {
-      title: '访问日期',
+      title: t('admin.reservations.columns.visitDate'),
       dataIndex: 'visit_date',
       key: 'visit_date',
       render: (date) => dayjs(date).format('YYYY-MM-DD'),
     },
     {
-      title: '时间段',
+      title: t('admin.reservations.columns.time'),
       key: 'time',
       render: (_, record) => `${record.start_time} - ${record.end_time}`,
     },
     {
-      title: '地点',
-      dataIndex: 'location_name',
+      title: t('admin.reservations.columns.location'),
       key: 'location_name',
+      render: (_, record) => {
+        const isEnglish = i18n.language === 'en'
+        return isEnglish && record.location_name_en ? record.location_name_en : record.location_name
+      },
     },
     {
-      title: '人数',
+      title: t('admin.reservations.columns.visitorCount'),
       dataIndex: 'visitor_count',
       key: 'visitor_count',
       width: 70,
     },
     {
-      title: '状态',
+      title: t('admin.reservations.columns.status'),
       dataIndex: 'status',
       key: 'status',
       render: (status) => getStatusTag(status),
     },
     {
-      title: '申请时间',
+      title: t('common.createTime'),
       dataIndex: 'created_at',
       key: 'created_at',
       render: (date) => dayjs(date).format('MM-DD HH:mm'),
     },
     {
-      title: '操作',
+      title: t('admin.reservations.columns.actions'),
       key: 'action',
       fixed: 'right',
       width: 200,
@@ -213,7 +218,7 @@ function AdminReservations() {
               setDetailModalVisible(true)
             }}
           >
-            详情
+            {t('admin.reservations.actions.detail')}
           </Button>
           {record.status === 'pending' && (
             <>
@@ -227,7 +232,7 @@ function AdminReservations() {
                   setApproveModalVisible(true)
                 }}
               >
-                批准
+                {t('admin.reservations.actions.approve')}
               </Button>
               <Button
                 type="link"
@@ -239,7 +244,7 @@ function AdminReservations() {
                   setDenyModalVisible(true)
                 }}
               >
-                拒绝
+                {t('admin.reservations.actions.deny')}
               </Button>
             </>
           )}
@@ -303,7 +308,7 @@ function AdminReservations() {
 
       {/* 详情模态框 */}
       <Modal
-        title="预约详情"
+        title={t('admin.reservations.modal.detailTitle')}
         open={detailModalVisible}
         onCancel={() => setDetailModalVisible(false)}
         footer={
@@ -315,10 +320,10 @@ function AdminReservations() {
                 setBlacklistModalVisible(true)
               }}
             >
-              加入黑名单
+              {t('admin.reservations.actions.addToBlacklist')}
             </Button>
             <Button onClick={() => setDetailModalVisible(false)}>
-              关闭
+              {t('common.cancel')}
             </Button>
           </Space>
         }
@@ -326,26 +331,26 @@ function AdminReservations() {
       >
         {selectedReservation && (
           <div style={{ lineHeight: '2.2' }}>
-            <p><strong>预约ID：</strong>{selectedReservation.reservation_id}</p>
-            <p><strong>申请人：</strong>{selectedReservation.username}</p>
-            <p><strong>邮箱：</strong>{selectedReservation.email}</p>
-            <p><strong>电话：</strong>{selectedReservation.phone}</p>
-            <p><strong>所属单位：</strong>{selectedReservation.affiliation}</p>
+            <p><strong>{t('admin.reservations.columns.reservationId')}：</strong>{selectedReservation.reservation_id}</p>
+            <p><strong>{t('admin.reservations.columns.username')}：</strong>{selectedReservation.username}</p>
+            <p><strong>{t('common.email')}：</strong>{selectedReservation.email}</p>
+            <p><strong>{t('common.phone')}：</strong>{selectedReservation.phone}</p>
+            <p><strong>{t('common.affiliation')}：</strong>{selectedReservation.affiliation}</p>
             <hr style={{ margin: '16px 0', border: 'none', borderTop: '1px solid #f0f0f0' }} />
-            <p><strong>访问日期：</strong>{dayjs(selectedReservation.visit_date).format('YYYY-MM-DD')}</p>
-            <p><strong>时间段：</strong>{selectedReservation.start_time} - {selectedReservation.end_time}</p>
-            <p><strong>地点：</strong>{selectedReservation.location_name}</p>
-            <p><strong>访客人数：</strong>{selectedReservation.visitor_count}</p>
-            <p><strong>访问目的：</strong></p>
+            <p><strong>{t('admin.reservations.columns.visitDate')}：</strong>{dayjs(selectedReservation.visit_date).format('YYYY-MM-DD')}</p>
+            <p><strong>{t('admin.reservations.columns.time')}：</strong>{selectedReservation.start_time} - {selectedReservation.end_time}</p>
+            <p><strong>{t('admin.reservations.columns.location')}：</strong>{i18n.language === 'en' && selectedReservation.location_name_en ? selectedReservation.location_name_en : selectedReservation.location_name}</p>
+            <p><strong>{t('admin.reservations.columns.visitorCount')}：</strong>{selectedReservation.visitor_count}</p>
+            <p><strong>{t('admin.reservations.columns.purpose')}：</strong></p>
             <div style={{ padding: '12px', background: '#f5f5f5', borderRadius: '4px' }}>
               {selectedReservation.visit_purpose}
             </div>
             <hr style={{ margin: '16px 0', border: 'none', borderTop: '1px solid #f0f0f0' }} />
-            <p><strong>状态：</strong>{getStatusTag(selectedReservation.status)}</p>
-            <p><strong>申请时间：</strong>{dayjs(selectedReservation.created_at).format('YYYY-MM-DD HH:mm:ss')}</p>
+            <p><strong>{t('admin.reservations.columns.status')}：</strong>{getStatusTag(selectedReservation.status)}</p>
+            <p><strong>{t('common.createTime')}：</strong>{dayjs(selectedReservation.created_at).format('YYYY-MM-DD HH:mm:ss')}</p>
             {selectedReservation.admin_comment && (
               <>
-                <p><strong>管理员备注：</strong></p>
+                <p><strong>{t('admin.reservations.modal.adminComment')}：</strong></p>
                 <div style={{ padding: '12px', background: '#fff7e6', borderRadius: '4px' }}>
                   {selectedReservation.admin_comment}
                 </div>
@@ -357,20 +362,20 @@ function AdminReservations() {
 
       {/* 批准模态框 */}
       <Modal
-        title="批准预约"
+        title={t('admin.reservations.modal.approveTitle')}
         open={approveModalVisible}
         onOk={handleApprove}
         onCancel={() => {
           setApproveModalVisible(false)
           setAdminComment('')
         }}
-        okText="确认批准"
-        cancelText="取消"
+        okText={t('common.confirm')}
+        cancelText={t('common.cancel')}
       >
-        <p style={{ marginBottom: '16px' }}>确认批准此预约申请？</p>
+        <p style={{ marginBottom: '16px' }}>{t('admin.reservations.modal.approveConfirm')}</p>
         <TextArea
           rows={4}
-          placeholder="备注信息（选填）"
+          placeholder={t('admin.reservations.modal.adminCommentPlaceholder')}
           value={adminComment}
           onChange={(e) => setAdminComment(e.target.value)}
         />
@@ -378,23 +383,23 @@ function AdminReservations() {
 
       {/* 拒绝模态框 */}
       <Modal
-        title="拒绝预约"
+        title={t('admin.reservations.modal.denyTitle')}
         open={denyModalVisible}
         onOk={handleDeny}
         onCancel={() => {
           setDenyModalVisible(false)
           setAdminComment('')
         }}
-        okText="确认拒绝"
+        okText={t('common.confirm')}
         okButtonProps={{ danger: true }}
-        cancelText="取消"
+        cancelText={t('common.cancel')}
       >
         <p style={{ marginBottom: '16px', color: '#ff4d4f' }}>
-          确认拒绝此预约申请？请务必填写拒绝原因。
+          {t('admin.reservations.modal.denyConfirm')}
         </p>
         <TextArea
           rows={4}
-          placeholder="请输入拒绝原因（必填）"
+          placeholder={t('admin.reservations.modal.denyReasonPlaceholder')}
           value={adminComment}
           onChange={(e) => setAdminComment(e.target.value)}
           required
@@ -403,7 +408,7 @@ function AdminReservations() {
 
       {/* 黑名单模态框 */}
       <Modal
-        title="添加到黑名单"
+        title={t('admin.reservations.modal.blacklistTitle')}
         open={blacklistModalVisible}
         onOk={handleAddToBlacklist}
         onCancel={() => {
@@ -411,24 +416,24 @@ function AdminReservations() {
           setBlacklistReason('')
           setBanUntil(null)
         }}
-        okText="确认添加"
+        okText={t('common.confirm')}
         okButtonProps={{ danger: true }}
-        cancelText="取消"
+        cancelText={t('common.cancel')}
         width={500}
       >
         {selectedReservation && (
           <>
             <p style={{ marginBottom: '16px', color: '#ff4d4f' }}>
-              ⚠️ 确认将用户 <strong>{selectedReservation.username}</strong> 添加到黑名单？
+              ⚠️ {t('admin.reservations.modal.blacklistConfirm', { username: selectedReservation.username })}
             </p>
             <p style={{ marginBottom: '8px', fontSize: '12px', color: '#666' }}>
-              黑名单用户将无法创建新预约
+              {t('admin.reservations.modal.blacklistWarning')}
             </p>
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px' }}>封禁原因（必填）</label>
+              <label style={{ display: 'block', marginBottom: '8px' }}>{t('admin.reservations.modal.blacklistReason')}</label>
               <TextArea
                 rows={4}
-                placeholder="请输入封禁原因，如：多次预约未到场、违反规定等"
+                placeholder={t('admin.reservations.modal.blacklistReasonPlaceholder')}
                 value={blacklistReason}
                 onChange={(e) => setBlacklistReason(e.target.value)}
                 required
@@ -436,12 +441,12 @@ function AdminReservations() {
             </div>
             <div>
               <label style={{ display: 'block', marginBottom: '8px' }}>
-                解禁时间（可选，不设置则永久封禁）
+                {t('admin.reservations.modal.banUntil')}
               </label>
               <DatePicker
                 showTime
                 format="YYYY-MM-DD HH:mm:ss"
-                placeholder="选择解禁时间"
+                placeholder={t('admin.reservations.modal.banUntilPlaceholder')}
                 value={banUntil}
                 onChange={setBanUntil}
                 style={{ width: '100%' }}

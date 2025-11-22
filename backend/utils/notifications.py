@@ -1,5 +1,5 @@
 """
-通知工具函数
+Notification Utility Functions
 """
 from models import db, Notification
 from datetime import datetime
@@ -7,17 +7,17 @@ from datetime import datetime
 
 def create_notification(user_id, title, message, notification_type='system', reservation_id=None):
     """
-    创建通知
+    Create notification
     
     Args:
-        user_id: 用户ID
-        title: 通知标题
-        message: 通知内容
-        notification_type: 通知类型 (reservation_status, system, reminder)
-        reservation_id: 关联的预约ID（可选）
+        user_id: User ID
+        title: Notification title
+        message: Notification content
+        notification_type: Notification type (reservation_status, system, reminder)
+        reservation_id: Associated reservation ID (optional)
     
     Returns:
-        Notification对象
+        Notification object
     """
     try:
         notification = Notification(
@@ -27,7 +27,7 @@ def create_notification(user_id, title, message, notification_type='system', res
             notification_type=notification_type,
             reservation_id=reservation_id,
             is_read=False,
-            created_at=datetime.now()  # 使用本地时间而不是UTC
+            created_at=datetime.now()  # Use local time instead of UTC
         )
         
         db.session.add(notification)
@@ -36,16 +36,16 @@ def create_notification(user_id, title, message, notification_type='system', res
         return notification
     except Exception as e:
         db.session.rollback()
-        print(f"创建通知失败: {str(e)}")
+        print(f"Failed to create notification: {str(e)}")
         return None
 
 
 def create_approval_notification(reservation):
     """
-    创建预约批准通知
+    Create reservation approval notification
     
     Args:
-        reservation: Reservation对象
+        reservation: Reservation object
     """
     title = "预约已批准 ✅"
     message = f"您的预约已通过审批！\n访问日期：{reservation.visit_date}\n地点：{reservation.location.location_name if reservation.location else '未知'}\n审批意见：{reservation.review_comment or '无'}"
@@ -61,10 +61,10 @@ def create_approval_notification(reservation):
 
 def create_denial_notification(reservation):
     """
-    创建预约拒绝通知
+    Create reservation denial notification
     
     Args:
-        reservation: Reservation对象
+        reservation: Reservation object
     """
     title = "预约已拒绝 ❌"
     message = f"很抱歉，您的预约未通过审批。\n访问日期：{reservation.visit_date}\n地点：{reservation.location.location_name if reservation.location else '未知'}\n拒绝原因：{reservation.review_comment or '无'}"
@@ -80,11 +80,11 @@ def create_denial_notification(reservation):
 
 def create_reminder_notification(user_id, reservation):
     """
-    创建预约提醒通知
+    Create reservation reminder notification
     
     Args:
-        user_id: 用户ID
-        reservation: Reservation对象
+        user_id: User ID
+        reservation: Reservation object
     """
     title = "预约提醒 🔔"
     message = f"您有预约即将到来！\n访问日期：{reservation.visit_date}\n访问时间：{reservation.visit_time_start} - {reservation.visit_time_end}\n地点：{reservation.location.location_name if reservation.location else '未知'}\n请准时到达。"
@@ -100,12 +100,12 @@ def create_reminder_notification(user_id, reservation):
 
 def create_system_notification(user_id, title, message):
     """
-    创建系统通知
+    Create system notification
     
     Args:
-        user_id: 用户ID
-        title: 标题
-        message: 消息内容
+        user_id: User ID
+        title: Title
+        message: Message content
     """
     return create_notification(
         user_id=user_id,
@@ -117,15 +117,15 @@ def create_system_notification(user_id, title, message):
 
 def notify_staff_new_reservation(reservation):
     """
-    通知所有管理员和员工有新的预约申请
+    Notify all admins and staff about new reservation application
     
     Args:
-        reservation: Reservation对象
+        reservation: Reservation object
     """
     try:
         from models import User, UserRole
         
-        # 获取所有管理员和员工
+        # Get all admins and staff
         staff_users = User.query.filter(
             User.role.in_([UserRole.ADMIN, UserRole.STAFF])
         ).all()
@@ -135,7 +135,7 @@ def notify_staff_new_reservation(reservation):
         location_name = reservation.location.location_name if reservation.location else '未知地点'
         message = f"访客 {visitor_name} 提交了新的预约申请\n访问日期：{reservation.visit_date}\n访问时间：{reservation.visit_time_start} - {reservation.visit_time_end}\n地点：{location_name}\n访客人数：{reservation.visitor_count}\n请及时审批。"
         
-        # 为每个管理员/员工创建通知
+        # Create notification for each admin/staff
         created_count = 0
         for staff_user in staff_users:
             notification = create_notification(
@@ -148,10 +148,10 @@ def notify_staff_new_reservation(reservation):
             if notification:
                 created_count += 1
         
-        print(f"✅ 已通知 {created_count} 位管理员/员工有新预约申请")
+        print(f"✅ Notified {created_count} admins/staff about new reservation")
         return created_count
         
     except Exception as e:
-        print(f"❌ 通知管理员/员工失败: {str(e)}")
+        print(f"❌ Failed to notify admins/staff: {str(e)}")
         return 0
 

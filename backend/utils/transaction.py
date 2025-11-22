@@ -1,6 +1,6 @@
 """
-数据库事务管理工具
-用于确保数据一致性和ACID特性
+Database Transaction Management Utility
+Ensures data consistency and ACID properties
 """
 from functools import wraps
 from flask import g
@@ -12,45 +12,45 @@ logger = logging.getLogger(__name__)
 
 def transaction_required(f):
     """
-    事务装饰器
+    Transaction decorator
     
-    用法：
+    Usage:
     @transaction_required
     def some_function():
-        # 这些操作会在一个事务中执行
-        # 如果出错，自动回滚
+        # Operations will execute in a transaction
+        # Automatically rolls back on error
         pass
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # 检查是否已经在事务中
+        # Check if already in a transaction
         if hasattr(g, 'in_transaction') and g.in_transaction:
-            # 已在事务中，直接执行
+            # Already in transaction, execute directly
             return f(*args, **kwargs)
         
-        # 标记事务开始
+        # Mark transaction start
         g.in_transaction = True
         
         try:
-            # 执行函数
+            # Execute function
             result = f(*args, **kwargs)
             
-            # 提交事务
+            # Commit transaction
             db.session.commit()
-            logger.debug(f"事务提交成功: {f.__name__}")
+            logger.debug(f"Transaction committed successfully: {f.__name__}")
             
             return result
             
         except Exception as e:
-            # 回滚事务
+            # Rollback transaction
             db.session.rollback()
-            logger.error(f"事务回滚: {f.__name__}, 错误: {str(e)}")
+            logger.error(f"Transaction rolled back: {f.__name__}, error: {str(e)}")
             
-            # 重新抛出异常，让上层处理
+            # Re-raise exception for upper layer handling
             raise e
             
         finally:
-            # 清除事务标记
+            # Clear transaction mark
             g.in_transaction = False
     
     return decorated_function
@@ -58,11 +58,11 @@ def transaction_required(f):
 
 def with_transaction(func):
     """
-    上下文管理器形式的事务
+    Context manager form of transaction
     
-    用法：
+    Usage:
     with with_transaction():
-        # 操作
+        # Operations
         pass
     """
     class TransactionContext:
@@ -72,71 +72,71 @@ def with_transaction(func):
         
         def __exit__(self, exc_type, exc_val, exc_tb):
             if exc_type is None:
-                # 没有异常，提交
+                # No exception, commit
                 db.session.commit()
-                logger.debug("事务提交成功")
+                logger.debug("Transaction committed successfully")
             else:
-                # 有异常，回滚
+                # Exception occurred, rollback
                 db.session.rollback()
-                logger.error(f"事务回滚，错误: {exc_val}")
+                logger.error(f"Transaction rolled back, error: {exc_val}")
             
             self.in_transaction = False
-            # 返回False让异常继续传播
+            # Return False to let exception propagate
             return False
     
     return TransactionContext()
 
 
 class TransactionManager:
-    """事务管理器类"""
+    """Transaction manager class"""
     
     @staticmethod
     def begin():
-        """开始事务"""
+        """Begin transaction"""
         if not hasattr(g, 'transaction_depth'):
             g.transaction_depth = 0
         g.transaction_depth += 1
         
         if g.transaction_depth == 1:
             db.session.begin_nested()
-            logger.debug("开始新事务")
+            logger.debug("New transaction started")
     
     @staticmethod
     def commit():
-        """提交事务"""
+        """Commit transaction"""
         if hasattr(g, 'transaction_depth') and g.transaction_depth > 0:
             g.transaction_depth -= 1
             
             if g.transaction_depth == 0:
                 db.session.commit()
-                logger.debug("提交事务")
+                logger.debug("Transaction committed")
     
     @staticmethod
     def rollback():
-        """回滚事务"""
+        """Rollback transaction"""
         if hasattr(g, 'transaction_depth'):
             g.transaction_depth = 0
             db.session.rollback()
-            logger.debug("回滚事务")
+            logger.debug("Transaction rolled back")
     
     @staticmethod
     def savepoint(name):
-        """创建保存点"""
+        """Create savepoint"""
         return db.session.begin_nested()
 
 
 def atomic(isolation_level=None):
     """
-    原子操作装饰器（支持隔离级别）
+    Atomic operation decorator (supports isolation levels)
     
-    参数:
-        isolation_level: 隔离级别
+    Args:
+        isolation_level: Isolation level
             - 'READ UNCOMMITTED'
             - 'READ COMMITTED'
-            - 'REPEATABLE READ' (MySQL默认)
+            - 'REPEATABLE READ' (MySQL default)
             - 'SERIALIZABLE'
     
-    用法:
+    Usage:
     @atomic(isolation_level='SERIALIZABLE')
     def critical_operation():
         pass
@@ -144,28 +144,28 @@ def atomic(isolation_level=None):
     def decorator(f):
         @wraps(f)
         def decorated_function(*args, **kwargs):
-            # 如果指定了隔离级别，设置它
+            # Set isolation level if specified
             if isolation_level:
                 db.session.execute(
                     f"SET TRANSACTION ISOLATION LEVEL {isolation_level}"
                 )
             
             try:
-                # 开始事务
+                # Begin transaction
                 db.session.begin_nested()
                 
-                # 执行函数
+                # Execute function
                 result = f(*args, **kwargs)
                 
-                # 提交
+                # Commit
                 db.session.commit()
                 
                 return result
                 
             except Exception as e:
-                # 回滚
+                # Rollback
                 db.session.rollback()
-                logger.error(f"原子操作失败: {f.__name__}, 错误: {str(e)}")
+                logger.error(f"Atomic operation failed: {f.__name__}, error: {str(e)}")
                 raise e
         
         return decorated_function
@@ -174,15 +174,15 @@ def atomic(isolation_level=None):
 
 def batch_transaction(batch_size=100):
     """
-    批量事务装饰器
+    Batch transaction decorator
     
-    用于处理大量数据时，分批提交事务
+    For processing large datasets with batch commits
     
-    用法:
+    Usage:
     @batch_transaction(batch_size=500)
     def process_large_dataset(items):
         for item in items:
-            # 每500条自动提交一次
+            # Auto-commit every 500 items
             process_item(item)
     """
     def decorator(f):
@@ -193,27 +193,27 @@ def batch_transaction(batch_size=100):
             try:
                 result = f(*args, **kwargs)
                 
-                # 最后提交剩余的
+                # Final commit of remaining items
                 if count > 0:
                     db.session.commit()
-                    logger.info(f"批量事务最终提交: {count} 条记录")
+                    logger.info(f"Batch transaction final commit: {count} records")
                 
                 return result
                 
             except Exception as e:
                 db.session.rollback()
-                logger.error(f"批量事务失败: {str(e)}")
+                logger.error(f"Batch transaction failed: {str(e)}")
                 raise e
         
         return decorated_function
     return decorator
 
 
-# 使用示例（注释掉，仅供参考）
+# Usage examples (commented out, for reference only)
 """
 from utils.transaction import transaction_required, atomic
 
-# 示例1：简单的事务保护
+# Example 1: Simple transaction protection
 @transaction_required
 def approve_reservation(reservation_id, reviewer_id, comment):
     reservation = Reservation.query.get(reservation_id)
@@ -221,26 +221,26 @@ def approve_reservation(reservation_id, reviewer_id, comment):
     reservation.reviewer_id = reviewer_id
     reservation.review_comment = comment
     
-    # 创建通知
+    # Create notification
     notification = Notification(
         user_id=reservation.visitor_id,
-        message='预约已通过审批'
+        message='Reservation approved'
     )
     db.session.add(notification)
     
-    # 如果出错，会自动回滚
+    # Auto-rollback on error
 
-# 示例2：使用上下文管理器
+# Example 2: Using context manager
 def batch_approve(reservation_ids):
     with with_transaction():
         for rid in reservation_ids:
             reservation = Reservation.query.get(rid)
             reservation.status = 'approved'
 
-# 示例3：指定隔离级别（用于高并发场景）
+# Example 3: Specify isolation level (for high concurrency scenarios)
 @atomic(isolation_level='SERIALIZABLE')
 def book_limited_resource():
-    # 串行化隔离级别，防止并发冲突
+    # Serializable isolation level prevents concurrency conflicts
     resource = LimitedResource.query.with_for_update().first()
     if resource.available_count > 0:
         resource.available_count -= 1

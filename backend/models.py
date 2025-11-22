@@ -1,5 +1,5 @@
 """
-数据库模型
+Database Models
 """
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
@@ -9,21 +9,21 @@ db = SQLAlchemy()
 
 
 class UserRole(str, Enum):
-    """用户角色枚举"""
+    """User role enumeration"""
     VISITOR = 'visitor'
     STAFF = 'staff'
     ADMIN = 'admin'
 
 
 class UserStatus(str, Enum):
-    """用户状态枚举"""
+    """User status enumeration"""
     ACTIVE = 'active'
     INACTIVE = 'inactive'
     BANNED = 'banned'
 
 
 class NotificationType(str, Enum):
-    """通知类型枚举"""
+    """Notification type enumeration"""
     APPROVAL = 'approval'
     DENIAL = 'denial'
     REMINDER = 'reminder'
@@ -31,7 +31,7 @@ class NotificationType(str, Enum):
 
 
 class User(db.Model):
-    """用户模型"""
+    """User model"""
     __tablename__ = 'Users'
     
     user_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -39,18 +39,18 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(100), unique=True, nullable=False)
     phone = db.Column(db.String(20), nullable=False)
-    role = db.Column(db.String(20), default='visitor', nullable=False)  # 使用字符串避免枚举匹配问题
+    role = db.Column(db.String(20), default='visitor', nullable=False)  # Using string to avoid enum matching issues
     affiliation = db.Column(db.String(100))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    status = db.Column(db.String(20), default='active')  # 使用字符串避免枚举匹配问题
+    status = db.Column(db.String(20), default='active')  # Using string to avoid enum matching issues
     
-    # 关系
+    # Relationships
     reservations = db.relationship('Reservation', foreign_keys='Reservation.visitor_id', backref='visitor', lazy='dynamic')
     notifications = db.relationship('Notification', backref='user', lazy='dynamic')
     
     def to_dict(self, include_sensitive=False):
-        """转换为字典"""
+        """Convert to dictionary"""
         data = {
             'user_id': self.user_id,
             'username': self.username,
@@ -68,26 +68,26 @@ class User(db.Model):
 
 
 class Location(db.Model):
-    """地点模型"""
+    """Location model"""
     __tablename__ = 'Locations'
     
     location_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     location_name = db.Column(db.String(100), nullable=False)
-    location_name_en = db.Column(db.String(100))  # 英文名称
+    location_name_en = db.Column(db.String(100))  # English name
     building = db.Column(db.String(50), nullable=False)
-    building_en = db.Column(db.String(50))  # 建筑英文名称
+    building_en = db.Column(db.String(50))  # Building English name
     floor = db.Column(db.String(10))
     capacity = db.Column(db.Integer, default=50, nullable=False)
     description = db.Column(db.Text)
-    description_en = db.Column(db.Text)  # 英文描述
+    description_en = db.Column(db.Text)  # English description
     is_available = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
-    # 关系
+    # Relationships
     reservations = db.relationship('Reservation', backref='location', lazy='dynamic')
     
     def to_dict(self):
-        """转换为字典"""
+        """Convert to dictionary"""
         return {
             'location_id': self.location_id,
             'location_name': self.location_name,
@@ -113,7 +113,7 @@ class Reservation(db.Model):
     visit_time_start = db.Column(db.Time, nullable=False)
     visit_time_end = db.Column(db.Time, nullable=False)
     location_id = db.Column(db.Integer, db.ForeignKey('Locations.location_id'), nullable=False)
-    purpose = db.Column(db.String(255), nullable=False)
+    purpose = db.Column(db.String(255), nullable=True)  # 访问目的（可选）
     visitor_count = db.Column(db.Integer, default=1)  # 访客人数
     status = db.Column(db.String(20), default='pending')  # 使用字符串避免枚举匹配问题
     reviewer_id = db.Column(db.Integer, db.ForeignKey('Users.user_id'))
@@ -190,7 +190,7 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def to_dict(self):
-        """转换为字典"""
+        """Convert to dictionary"""
         return {
             'notification_id': self.notification_id,
             'user_id': self.user_id,
@@ -216,7 +216,7 @@ class CheckIn(db.Model):
     notes = db.Column(db.Text)
     
     def to_dict(self):
-        """转换为字典"""
+        """Convert to dictionary"""
         return {
             'checkin_id': self.checkin_id,
             'reservation_id': self.reservation_id,
@@ -243,7 +243,7 @@ class AuditLog(db.Model):
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     
     def to_dict(self):
-        """转换为字典"""
+        """Convert to dictionary"""
         return {
             'log_id': self.log_id,
             'reservation_id': self.reservation_id,
@@ -270,7 +270,7 @@ class Blacklist(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     
     def to_dict(self):
-        """转换为字典"""
+        """Convert to dictionary"""
         return {
             'blacklist_id': self.blacklist_id,
             'user_id': self.user_id,

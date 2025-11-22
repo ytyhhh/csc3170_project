@@ -31,13 +31,6 @@ function DashboardLayout() {
   const { user, logout } = useAuthStore()
   const { t, i18n } = useTranslation()
 
-  // 确保非visitor用户始终使用中文
-  useEffect(() => {
-    if (user && user.role !== 'visitor') {
-      i18n.changeLanguage('zh')
-    }
-  }, [user, i18n])
-
   // 响应式侧边栏 - 小屏幕自动收起
   useEffect(() => {
     const handleResize = () => {
@@ -89,15 +82,15 @@ function DashboardLayout() {
     logout()
     localStorage.removeItem('token')
     localStorage.removeItem('user')
-    message.success('退出登录成功')
+    message.success(t('auth.logoutSuccess'))
     navigate('/')
   }
 
   const getRoleText = (role) => {
     const roleMap = {
-      'visitor': '访客',
-      'admin': '管理员',
-      'staff': '员工'
+      'visitor': t('common.roles.visitor'),
+      'admin': t('common.roles.admin'),
+      'staff': t('common.roles.staff')
     }
     return roleMap[role] || role
   }
@@ -224,7 +217,7 @@ function DashboardLayout() {
       <Layout>
         <Header className="dashboard-header">
           <div className="header-title">
-            香港中文大学（深圳）访客管理系统
+            {t('common.systemTitle')}
           </div>
           <div className="header-right">
             <Badge count={unreadCount} size="small">

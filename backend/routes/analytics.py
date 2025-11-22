@@ -1,6 +1,6 @@
 """
-数据分析路由
-提供访客流量预测、地点使用趋势、热门推荐等分析功能
+Analytics Routes
+Provides visitor traffic prediction, location usage trends, popular recommendations and other analytics features
 """
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
@@ -176,7 +176,7 @@ def get_user_behavior():
         if not user:
             return error_response(message='用户未登录', code=401)
         
-        # 查询用户预约统计
+        # Query用户预约统计
         result = db.session.execute(text("""
             SELECT 
                 COUNT(*) as total_reservations,
@@ -262,7 +262,7 @@ def get_hotness_view():
         list: 地点热度数据
     """
     try:
-        # 查询热度视图
+        # Query热度视图
         result = db.session.execute(text("""
             SELECT 
                 location_id,
@@ -310,8 +310,9 @@ def get_checkin_stats():
     try:
         days = int(request.args.get('days', 7))
         start_date = (datetime.now().date() - timedelta(days=days)).strftime('%Y-%m-%d')
+        end_date = datetime.now().date().strftime('%Y-%m-%d')
         
-        # 查询签到统计
+        # Query签到统计
         result = db.session.execute(text("""
             SELECT 
                 DATE(c.checkin_time) as checkin_date,
@@ -321,10 +322,10 @@ def get_checkin_stats():
                 COALESCE(SUM(r.visitor_count), 0) as total_visitor_count
             FROM CheckIns c
             JOIN Reservations r ON c.reservation_id = r.reservation_id
-            WHERE DATE(c.checkin_time) >= :start_date
+            WHERE DATE(c.checkin_time) BETWEEN :start_date AND :end_date
             GROUP BY DATE(c.checkin_time)
             ORDER BY checkin_date DESC
-        """), {'start_date': start_date})
+        """), {'start_date': start_date, 'end_date': end_date})
         
         daily_stats = []
         total_checkins = 0
@@ -342,7 +343,7 @@ def get_checkin_stats():
                 'total_visitor_count': int(row[4]) if row[4] else 0
             })
         
-        # 查询总体统计（指定时间范围）
+        # Query总体统计（指定时间范围）
         overall_result = db.session.execute(text("""
             SELECT 
                 COUNT(*) as total_checkins,
@@ -350,12 +351,12 @@ def get_checkin_stats():
                 COUNT(DISTINCT r.location_id) as total_unique_locations
             FROM CheckIns c
             JOIN Reservations r ON c.reservation_id = r.reservation_id
-            WHERE DATE(c.checkin_time) >= :start_date
-        """), {'start_date': start_date})
+            WHERE DATE(c.checkin_time) BETWEEN :start_date AND :end_date
+        """), {'start_date': start_date, 'end_date': end_date})
         
         overall_row = overall_result.fetchone()
         
-        # 查询历史总计（所有时间）
+        # Query历史总计（所有时间）
         historical_result = db.session.execute(text("""
             SELECT 
                 COUNT(*) as total_checkins,
@@ -367,16 +368,17 @@ def get_checkin_stats():
         
         historical_row = historical_result.fetchone()
         
-        # 查询总预约数（所有已完成预约）
+        # Query总预约数（指定日期范围内的所有已批准/已完成预约）
         total_reservations_result = db.session.execute(text("""
             SELECT COUNT(*) as total_completed_reservations
             FROM Reservations
-            WHERE status = 'completed'
-        """))
+            WHERE status IN ('approved', 'completed')
+            AND visit_date BETWEEN :start_date AND :end_date
+        """), {'start_date': start_date, 'end_date': end_date})
         
         total_reservations_row = total_reservations_result.fetchone()
         
-        # 查询地点签到排行
+        # Query地点签到排行
         location_result = db.session.execute(text("""
             SELECT 
                 l.location_name,
@@ -385,11 +387,11 @@ def get_checkin_stats():
             FROM CheckIns c
             JOIN Reservations r ON c.reservation_id = r.reservation_id
             JOIN Locations l ON r.location_id = l.location_id
-            WHERE DATE(c.checkin_time) >= :start_date
+            WHERE DATE(c.checkin_time) BETWEEN :start_date AND :end_date
             GROUP BY l.location_id, l.location_name
             ORDER BY checkin_count DESC
             LIMIT 10
-        """), {'start_date': start_date})
+        """), {'start_date': start_date, 'end_date': end_date})
         
         location_stats = []
         for row in location_result:

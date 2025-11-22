@@ -1,5 +1,5 @@
 """
-统一响应格式工具
+Unified Response Format Utility
 """
 from flask import jsonify
 from datetime import datetime
@@ -7,15 +7,15 @@ from datetime import datetime
 
 def success_response(data=None, message='Success', code=200):
     """
-    成功响应
+    Success response
     
     Args:
-        data: 响应数据
-        message: 响应消息
-        code: HTTP状态码
+        data: Response data
+        message: Response message
+        code: HTTP status code
     
     Returns:
-        Flask Response对象
+        Flask Response object
     """
     response = {
         'code': code,
@@ -31,16 +31,16 @@ def success_response(data=None, message='Success', code=200):
 
 def error_response(message='Error', code=400, error_code=None, details=None):
     """
-    错误响应
+    Error response
     
     Args:
-        message: 错误消息
-        code: HTTP状态码
-        error_code: 业务错误码
-        details: 错误详情
+        message: Error message
+        code: HTTP status code
+        error_code: Business error code
+        details: Error details
     
     Returns:
-        Flask Response对象
+        Flask Response object
     """
     response = {
         'code': code,
@@ -59,17 +59,17 @@ def error_response(message='Error', code=400, error_code=None, details=None):
 
 def paginated_response(items, total, page, limit, message='Success'):
     """
-    分页响应
+    Paginated response
     
     Args:
-        items: 数据列表
-        total: 总数
-        page: 当前页码
-        limit: 每页数量
-        message: 响应消息
+        items: Data list
+        total: Total count
+        page: Current page number
+        limit: Items per page
+        message: Response message
     
     Returns:
-        Flask Response对象
+        Flask Response object
     """
     data = {
         'total': total,

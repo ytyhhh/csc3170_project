@@ -339,8 +339,9 @@ function Analytics() {
 
   return (
     <div className="slide-up page-container">
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        {/* 访客显示：热门地点 + 推荐地点 */}
+      {/* 已移除顶部统计卡片，保持页面简洁 */}
+      {/* <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        访客显示：热门地点 + 推荐地点
         {isVisitor && (
           <>
             <Col span={12}>
@@ -366,7 +367,7 @@ function Analytics() {
           </>
         )}
         
-        {/* 管理员/员工显示：热门地点 + 统计数据 */}
+        管理员/员工显示：热门地点 + 统计数据
         {isStaff && (
           <>
             <Col span={6}>
@@ -412,7 +413,7 @@ function Analytics() {
             </Col>
           </>
         )}
-      </Row>
+      </Row> */}
 
       <Tabs activeKey={activeTab} onChange={setActiveTab}>
         <Tabs.TabPane tab={<span><FireOutlined />{t('analytics.tabs.hotspots')}</span>} key="hotspots">
@@ -591,10 +592,10 @@ function Analytics() {
                             <PieChart>
                               <Pie
                                 data={[
-                                  { name: t('analytics.reports.checkedIn'), value: checkinStats.historical_total_checkins || 0, fill: '#52c41a' },
+                                  { name: t('analytics.reports.checkedIn'), value: checkinStats.total_checkins || 0, fill: '#52c41a' },
                                   { 
                                     name: t('analytics.reports.notCheckedIn'), 
-                                    value: Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.historical_total_checkins || 0)),
+                                    value: Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.total_checkins || 0)),
                                     fill: '#d9d9d9' 
                                   }
                                 ]}
@@ -625,7 +626,7 @@ function Analytics() {
                           <Col span={24}>
                             <Statistic
                               title={t('analytics.reports.checkedIn')}
-                              value={checkinStats.historical_total_checkins || 0}
+                              value={checkinStats.total_checkins || 0}
                               prefix={<UserOutlined />}
                               valueStyle={{ color: '#52c41a', fontSize: '28px' }}
                             />
@@ -633,7 +634,7 @@ function Analytics() {
                           <Col span={24}>
                             <Statistic
                               title={t('analytics.reports.notCheckedIn')}
-                              value={Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.historical_total_checkins || 0))}
+                              value={Math.max(0, (checkinStats.total_reservations || 0) - (checkinStats.total_checkins || 0))}
                               prefix={<ClockCircleOutlined />}
                               valueStyle={{ color: '#8c8c8c', fontSize: '24px' }}
                             />
@@ -648,7 +649,7 @@ function Analytics() {
                               <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>{t('analytics.reports.checkinRate')}</div>
                               <div style={{ fontSize: '24px', color: '#1890ff', fontWeight: 'bold' }}>
                                 {checkinStats.total_reservations > 0 
-                                  ? ((checkinStats.historical_total_checkins / checkinStats.total_reservations) * 100).toFixed(1)
+                                  ? ((checkinStats.total_checkins / checkinStats.total_reservations) * 100).toFixed(1)
                                   : 0}%
                               </div>
                             </div>

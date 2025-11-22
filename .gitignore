@@ -78,6 +78,7 @@ Desktop.ini
 # Temporary files
 *.tmp
 *.bak
+*.backup
 *.swp
 *~.nib
 

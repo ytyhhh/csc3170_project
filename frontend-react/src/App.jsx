@@ -54,11 +54,6 @@ function HomePageRoute() {
     const user = { ...userData }
     delete user.token // 移除token，只保留user信息
     
-    // 只有visitor可以切换语言，其他角色强制使用中文
-    if (user.role !== 'visitor') {
-      i18n.changeLanguage('zh')
-    }
-    
     useAuthStore.getState().login(user, token)
     setShowLoginModal(false)
     showToast(`✅ 登录成功！欢迎 ${user.username}`, 'success')

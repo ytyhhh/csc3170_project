@@ -1,13 +1,13 @@
 -- =========================================================
--- CUHK(SZ) 访客管理系统 - 存储过程脚本
--- 版本: 1.0
--- 日期: 2025-10-30
--- 用途：封装复杂业务逻辑，提高性能和可维护性
+-- CUHK(SZ) Visitor Management System - Stored Procedures
+-- Version: 1.0
+-- Date: 2025-10-30
+-- Purpose: Encapsulate complex business logic, improve performance and maintainability
 -- =========================================================
 
 USE visitor_management;
 
--- 删除已存在的存储过程
+-- Drop existing stored procedures
 DROP PROCEDURE IF EXISTS sp_batch_approve_reservations;
 DROP PROCEDURE IF EXISTS sp_batch_deny_reservations;
 DROP PROCEDURE IF EXISTS sp_generate_visitor_report;
@@ -21,12 +21,12 @@ DROP PROCEDURE IF EXISTS sp_visitor_checkin;
 DROP PROCEDURE IF EXISTS sp_visitor_checkout;
 
 -- =========================================================
--- 存储过程1：批量审批预约
--- 用途：管理员批量审批多个预约
--- 参数：
---   - p_admin_id: 管理员ID
---   - p_reservation_ids: 预约ID列表（逗号分隔，如'1,2,3'）
---   - p_comment: 审批备注
+-- Stored Procedure 1: Batch Approve Reservations
+-- Purpose: Admin batch approve multiple reservations
+-- Parameters:
+--   - p_admin_id: Admin ID
+--   - p_reservation_ids: Reservation ID list (comma-separated, e.g. '1,2,3')
+--   - p_comment: Approval comment
 -- =========================================================
 
 DELIMITER //
@@ -46,7 +46,7 @@ BEGIN
           AND status = 'pending';
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_finished = 1;
     
-    -- 开启事务
+    -- Start transaction
     START TRANSACTION;
     
     OPEN v_cursor;
@@ -58,30 +58,30 @@ BEGIN
             LEAVE batch_loop;
         END IF;
         
-        -- 更新预约状态
+        -- Update reservation status
         UPDATE Reservations
         SET status = 'approved',
             reviewer_id = p_admin_id,
             review_time = NOW(),
-            review_comment = COALESCE(p_comment, '批量审批通过')
+            review_comment = COALESCE(p_comment, 'Batch approval approved')
         WHERE reservation_id = v_reservation_id;
         
     END LOOP;
     
     CLOSE v_cursor;
     
-    -- 提交事务
+    -- Commit transaction
     COMMIT;
     
-    SELECT CONCAT('✅ 成功审批 ', ROW_COUNT(), ' 个预约') AS Result;
+    SELECT CONCAT('✅ Successfully approved ', ROW_COUNT(), ' reservations') AS Result;
 END//
 
 DELIMITER ;
 
 
 -- =========================================================
--- 存储过程2：批量拒绝预约
--- 用途：管理员批量拒绝多个预约
+-- Stored Procedure 2: Batch Deny Reservations
+-- Purpose: Admin batch deny multiple reservations
 -- =========================================================
 
 DELIMITER //
@@ -106,7 +106,7 @@ BEGIN
     OPEN v_cursor;
     
     batch_loop: LOOP
-        FETCH v_cursor INTO v_reservation_id;
+        FETCH v_reservation_id INTO v_reservation_id;
         
         IF v_finished = 1 THEN
             LEAVE batch_loop;
@@ -116,7 +116,7 @@ BEGIN
         SET status = 'denied',
             reviewer_id = p_admin_id,
             review_time = NOW(),
-            review_comment = COALESCE(p_reason, '批量拒绝')
+            review_comment = COALESCE(p_reason, 'Batch denial')
         WHERE reservation_id = v_reservation_id;
         
     END LOOP;
@@ -124,18 +124,18 @@ BEGIN
     CLOSE v_cursor;
     COMMIT;
     
-    SELECT CONCAT('❌ 成功拒绝 ', ROW_COUNT(), ' 个预约') AS Result;
+    SELECT CONCAT('❌ Successfully denied ', ROW_COUNT(), ' reservations') AS Result;
 END//
 
 DELIMITER ;
 
 
 -- =========================================================
--- 存储过程3：生成访客统计报表
--- 用途：生成指定日期范围的访客统计数据
--- 参数：
---   - p_start_date: 开始日期
---   - p_end_date: 结束日期
+-- Stored Procedure 3: Generate Visitor Statistics Report
+-- Purpose: Generate visitor statistics for specified date range
+-- Parameters:
+--   - p_start_date: Start date
+--   - p_end_date: End date
 -- =========================================================
 
 DELIMITER //
@@ -146,32 +146,32 @@ CREATE PROCEDURE sp_generate_visitor_report(
 )
 BEGIN
     SELECT 
-        -- 基础统计
+        -- Basic statistics
         COUNT(r.reservation_id) AS total_reservations,
         COUNT(DISTINCT r.visitor_id) AS unique_visitors,
         
-        -- 按状态分组
+        -- Group by status
         SUM(CASE WHEN r.status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
         SUM(CASE WHEN r.status = 'approved' THEN 1 ELSE 0 END) AS approved_count,
         SUM(CASE WHEN r.status = 'denied' THEN 1 ELSE 0 END) AS denied_count,
         SUM(CASE WHEN r.status = 'completed' THEN 1 ELSE 0 END) AS completed_count,
         SUM(CASE WHEN r.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_count,
         
-        -- 审批率
+        -- Approval rate
         ROUND(
             SUM(CASE WHEN r.status = 'approved' THEN 1 ELSE 0 END) * 100.0 / 
             NULLIF(COUNT(r.reservation_id), 0), 
             2
         ) AS approval_rate_percent,
         
-        -- 完成率
+        -- Completion rate
         ROUND(
             SUM(CASE WHEN r.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / 
             NULLIF(SUM(CASE WHEN r.status = 'approved' THEN 1 ELSE 0 END), 0), 
             2
         ) AS completion_rate_percent,
         
-        -- 平均审批时间（小时）
+        -- Average review time (hours)
         ROUND(
             AVG(TIMESTAMPDIFF(HOUR, r.created_at, r.review_time)), 
             2
@@ -180,7 +180,7 @@ BEGIN
     FROM Reservations r
     WHERE r.visit_date BETWEEN p_start_date AND p_end_date;
     
-    -- 按日期统计
+    -- Statistics by date
     SELECT 
         r.visit_date,
         COUNT(r.reservation_id) AS daily_total,
@@ -191,9 +191,9 @@ BEGIN
     GROUP BY r.visit_date
     ORDER BY r.visit_date;
     
-    -- 按访客类型统计
+    -- Statistics by visitor type
     SELECT 
-        COALESCE(u.affiliation, '未分类') AS visitor_type,
+        COALESCE(u.affiliation, 'Unclassified') AS visitor_type,
         COUNT(r.reservation_id) AS reservation_count,
         COUNT(DISTINCT r.visitor_id) AS unique_visitors
     FROM Reservations r
@@ -207,8 +207,8 @@ DELIMITER ;
 
 
 -- =========================================================
--- 存储过程4：生成地点使用报表
--- 用途：分析各地点的使用情况和热度
+-- Stored Procedure 4: Generate Location Usage Report
+-- Purpose: Analyze usage and popularity of each location
 -- =========================================================
 
 DELIMITER //
@@ -224,19 +224,19 @@ BEGIN
         l.building,
         l.capacity,
         
-        -- 预约统计
+        -- Reservation statistics
         COUNT(r.reservation_id) AS total_reservations,
         SUM(CASE WHEN r.status = 'approved' THEN 1 ELSE 0 END) AS approved_count,
         SUM(CASE WHEN r.status = 'completed' THEN 1 ELSE 0 END) AS completed_count,
         
-        -- 使用率
+        -- Utilization rate
         ROUND(
             SUM(CASE WHEN r.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / 
             NULLIF(COUNT(r.reservation_id), 0), 
             2
         ) AS utilization_rate_percent,
         
-        -- 平均每天预约数
+        -- Average daily reservations
         ROUND(
             COUNT(r.reservation_id) * 1.0 / 
             NULLIF(DATEDIFF(p_end_date, p_start_date) + 1, 0),
@@ -257,9 +257,9 @@ DELIMITER ;
 
 
 -- =========================================================
--- 存储过程5：检查时间冲突
--- 用途：检查指定预约是否与其他预约有时间冲突
--- 返回：冲突的预约数量
+-- Stored Procedure 5: Check Time Conflict
+-- Purpose: Check if specified reservation has time conflicts with other reservations
+-- Returns: Number of conflicting reservations
 -- =========================================================
 
 DELIMITER //
@@ -280,7 +280,7 @@ BEGIN
       AND status IN ('pending', 'approved')
       AND reservation_id != COALESCE(p_exclude_reservation_id, 0)
       AND (
-          -- 时间段重叠检测
+          -- Time slot overlap detection
           (p_start_time < visit_time_end AND p_end_time > visit_time_start)
       );
 END//
@@ -289,8 +289,8 @@ DELIMITER ;
 
 
 -- =========================================================
--- 存储过程6：自动取消逾期未签到的预约
--- 用途：定期任务，取消已过访问时间但未签到的预约
+-- Stored Procedure 6: Auto Cancel Overdue Reservations
+-- Purpose: Scheduled task to cancel reservations that are past visit time but not checked in
 -- =========================================================
 
 DELIMITER //
@@ -301,39 +301,39 @@ BEGIN
     
     START TRANSACTION;
     
-    -- 取消逾期预约（访问日期已过且未签到）
+    -- Cancel overdue reservations (visit date passed and not checked in)
     UPDATE Reservations r
     LEFT JOIN CheckIns c ON r.reservation_id = c.reservation_id
     SET r.status = 'cancelled',
-        r.review_comment = '系统自动取消：逾期未签到'
+        r.review_comment = 'System auto-cancelled: Overdue without check-in'
     WHERE r.status = 'approved'
       AND r.visit_date < CURDATE()
       AND (c.status IS NULL OR c.status = 'not_arrived');
     
     SET v_cancelled_count = ROW_COUNT();
     
-    -- 发送通知给受影响的用户
+    -- Send notifications to affected users
     INSERT INTO Notifications (user_id, reservation_id, message, type)
     SELECT 
         r.visitor_id,
         r.reservation_id,
-        CONCAT('您的预约已被系统自动取消（逾期未签到）。预约日期：', r.visit_date),
+        CONCAT('Your reservation has been auto-cancelled by the system (overdue without check-in). Visit date: ', r.visit_date),
         'system'
     FROM Reservations r
     WHERE r.status = 'cancelled'
-      AND r.review_comment = '系统自动取消：逾期未签到';
+      AND r.review_comment = 'System auto-cancelled: Overdue without check-in';
     
     COMMIT;
     
-    SELECT CONCAT('✅ 自动取消了 ', v_cancelled_count, ' 个逾期预约') AS Result;
+    SELECT CONCAT('✅ Auto-cancelled ', v_cancelled_count, ' overdue reservations') AS Result;
 END//
 
 DELIMITER ;
 
 
 -- =========================================================
--- 存储过程7：发送访问提醒通知
--- 用途：提前24小时提醒访客即将到访
+-- Stored Procedure 7: Send Visit Reminder Notifications
+-- Purpose: Remind visitors 24 hours in advance of their upcoming visit
 -- =========================================================
 
 DELIMITER //
@@ -342,23 +342,23 @@ CREATE PROCEDURE sp_send_reminder_notifications()
 BEGIN
     DECLARE v_reminder_count INT;
     
-    -- 获取明天要访问的已批准预约
+    -- Get approved reservations for tomorrow
     INSERT INTO Notifications (user_id, reservation_id, message, type)
     SELECT 
         r.visitor_id,
         r.reservation_id,
         CONCAT(
-            '🔔 访问提醒：您预约明天 ', r.visit_date, ' ',
-            r.visit_time_start, ' - ', r.visit_time_end, ' 访问。',
-            '\n地点ID：', r.location_id,
-            '\n请准时到达！'
+            '🔔 Visit Reminder: You have a reservation tomorrow ', r.visit_date, ' ',
+            r.visit_time_start, ' - ', r.visit_time_end, '.',
+            '\nLocation ID: ', r.location_id,
+            '\nPlease arrive on time!'
         ),
         'reminder'
     FROM Reservations r
     WHERE r.status = 'approved'
       AND r.visit_date = DATE_ADD(CURDATE(), INTERVAL 1 DAY)
       AND NOT EXISTS (
-          -- 避免重复发送
+          -- Avoid duplicate sending
           SELECT 1 FROM Notifications n
           WHERE n.reservation_id = r.reservation_id
             AND n.type = 'reminder'
@@ -367,15 +367,15 @@ BEGIN
     
     SET v_reminder_count = ROW_COUNT();
     
-    SELECT CONCAT('📧 发送了 ', v_reminder_count, ' 条提醒通知') AS Result;
+    SELECT CONCAT('📧 Sent ', v_reminder_count, ' reminder notifications') AS Result;
 END//
 
 DELIMITER ;
 
 
 -- =========================================================
--- 存储过程8：获取用户预约历史
--- 用途：查询用户的所有预约记录（带详细信息）
+-- Stored Procedure 8: Get User Reservation History
+-- Purpose: Query all reservation records for a user (with detailed information)
 -- =========================================================
 
 DELIMITER //
@@ -409,7 +409,7 @@ BEGIN
     ORDER BY r.created_at DESC
     LIMIT p_limit OFFSET p_offset;
     
-    -- 返回总数
+    -- Return total count
     SELECT COUNT(*) AS total_count
     FROM Reservations
     WHERE visitor_id = p_user_id;
@@ -419,8 +419,8 @@ DELIMITER ;
 
 
 -- =========================================================
--- 存储过程9：获取待审批列表
--- 用途：管理员查看所有待审批的预约（按紧急程度排序）
+-- Stored Procedure 9: Get Pending Approval List
+-- Purpose: Admin view all pending reservations (sorted by urgency)
 -- =========================================================
 
 DELIMITER //
@@ -445,11 +445,11 @@ BEGIN
         r.created_at,
         DATEDIFF(r.visit_date, CURDATE()) AS days_until_visit,
         
-        -- 紧急程度（距离访问日期越近越紧急）
+        -- Urgency level (closer to visit date = more urgent)
         CASE 
-            WHEN DATEDIFF(r.visit_date, CURDATE()) <= 1 THEN '紧急'
-            WHEN DATEDIFF(r.visit_date, CURDATE()) <= 3 THEN '较急'
-            ELSE '正常'
+            WHEN DATEDIFF(r.visit_date, CURDATE()) <= 1 THEN 'Urgent'
+            WHEN DATEDIFF(r.visit_date, CURDATE()) <= 3 THEN 'Moderate'
+            ELSE 'Normal'
         END AS urgency_level
         
     FROM Reservations r
@@ -457,11 +457,11 @@ BEGIN
     JOIN Locations l ON r.location_id = l.location_id
     WHERE r.status = 'pending'
     ORDER BY 
-        DATEDIFF(r.visit_date, CURDATE()) ASC,  -- 按访问日期排序
-        r.created_at ASC  -- 同一天的按提交时间排序
+        DATEDIFF(r.visit_date, CURDATE()) ASC,  -- Sort by visit date
+        r.created_at ASC  -- For same day, sort by submission time
     LIMIT p_limit OFFSET p_offset;
     
-    -- 返回总数
+    -- Return total count
     SELECT COUNT(*) AS total_pending
     FROM Reservations
     WHERE status = 'pending';
@@ -471,8 +471,8 @@ DELIMITER ;
 
 
 -- =========================================================
--- 存储过程10：访客签到
--- 用途：处理访客签到逻辑，包含验证
+-- Stored Procedure 10: Visitor Check-in
+-- Purpose: Handle visitor check-in logic with validation
 -- =========================================================
 
 DELIMITER //
@@ -487,46 +487,46 @@ BEGIN
     DECLARE v_visit_date DATE;
     DECLARE v_checkin_status VARCHAR(20);
     
-    -- 初始化返回值
+    -- Initialize return values
     SET p_result_code = 0;
     SET p_result_message = 'Success';
     
     START TRANSACTION;
     
-    -- 检查预约是否存在并获取信息
+    -- Check if reservation exists and get information
     SELECT r.status, r.visit_date, c.status
     INTO v_reservation_status, v_visit_date, v_checkin_status
     FROM Reservations r
     LEFT JOIN CheckIns c ON r.reservation_id = c.reservation_id
     WHERE r.reservation_id = p_reservation_id;
     
-    -- 验证1：预约是否已批准
+    -- Validation 1: Is reservation approved
     IF v_reservation_status != 'approved' THEN
         SET p_result_code = 1;
-        SET p_result_message = '预约未批准，无法签到';
+        SET p_result_message = 'Reservation not approved, cannot check in';
         ROLLBACK;
         
-    -- 验证2：是否在预约当天
+    -- Validation 2: Is it the reservation day
     ELSEIF v_visit_date != CURDATE() THEN
         SET p_result_code = 2;
-        SET p_result_message = '只能在预约当天签到';
+        SET p_result_message = 'Can only check in on the reservation day';
         ROLLBACK;
         
-    -- 验证3：是否已经签到
+    -- Validation 3: Already checked in
     ELSEIF v_checkin_status = 'checked_in' OR v_checkin_status = 'checked_out' THEN
         SET p_result_code = 3;
-        SET p_result_message = '已经签到过了';
+        SET p_result_message = 'Already checked in';
         ROLLBACK;
         
     ELSE
-        -- 执行签到
+        -- Perform check-in
         UPDATE CheckIns
         SET status = 'checked_in',
             checkin_time = NOW()
         WHERE reservation_id = p_reservation_id;
         
         COMMIT;
-        SET p_result_message = '✅ 签到成功';
+        SET p_result_message = '✅ Check-in successful';
     END IF;
     
 END//
@@ -535,8 +535,8 @@ DELIMITER ;
 
 
 -- =========================================================
--- 存储过程11：访客签出
--- 用途：处理访客签出逻辑
+-- Stored Procedure 11: Visitor Check-out
+-- Purpose: Handle visitor check-out logic
 -- =========================================================
 
 DELIMITER //
@@ -560,7 +560,7 @@ BEGIN
     
     IF v_checkin_status != 'checked_in' THEN
         SET p_result_code = 1;
-        SET p_result_message = '请先签到';
+        SET p_result_message = 'Please check in first';
         ROLLBACK;
     ELSE
         UPDATE CheckIns
@@ -569,7 +569,7 @@ BEGIN
         WHERE reservation_id = p_reservation_id;
         
         COMMIT;
-        SET p_result_message = '✅ 签出成功，感谢您的到访！';
+        SET p_result_message = '✅ Check-out successful. Thank you for visiting!';
     END IF;
     
 END//
@@ -578,28 +578,28 @@ DELIMITER ;
 
 
 -- =========================================================
--- 查看所有存储过程
+-- View All Stored Procedures
 -- =========================================================
 
 SHOW PROCEDURE STATUS WHERE Db = 'visitor_management';
 
-SELECT '✅ 存储过程创建成功！' AS Status;
-SELECT '📦 共创建11个存储过程，封装核心业务逻辑' AS Info;
+SELECT '✅ Stored procedures created successfully!' AS Status;
+SELECT '📦 11 stored procedures created to encapsulate core business logic' AS Info;
 
 -- =========================================================
--- 存储过程使用示例：
+-- Stored Procedure Usage Examples:
 --
--- 1. 批量审批：
---    CALL sp_batch_approve_reservations(1, '1,2,3', '批量通过');
+-- 1. Batch approval:
+--    CALL sp_batch_approve_reservations(1, '1,2,3', 'Batch approved');
 --
--- 2. 生成报表：
+-- 2. Generate report:
 --    CALL sp_generate_visitor_report('2025-01-01', '2025-12-31');
 --
--- 3. 检查冲突：
+-- 3. Check conflict:
 --    CALL sp_check_time_conflict(1, '2025-11-01', '10:00', '12:00', NULL, @count);
 --    SELECT @count;
 --
--- 4. 访客签到：
+-- 4. Visitor check-in:
 --    CALL sp_visitor_checkin(1, @code, @msg);
 --    SELECT @code, @msg;
 --

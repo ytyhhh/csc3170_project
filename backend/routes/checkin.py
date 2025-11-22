@@ -1,5 +1,5 @@
 """
-签到管理路由
+Check-in Management Routes
 """
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
@@ -14,19 +14,19 @@ checkin_bp = Blueprint('checkin', __name__)
 @jwt_required()
 def get_available_checkins():
     """
-    获取可签到的预约列表
+    Get available check-in reservation list
     
     GET /api/v1/checkin/available
     """
     try:
-        # 获取当前用户
+        # Get current user
         current_user_id = get_jwt_identity()
         user = User.query.get(current_user_id)
         
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
-        # 查找当前用户今天已批准的预约
+        # Find current user's approved reservations for today
         today = date.today()
         reservations = Reservation.query.filter_by(
             visitor_id=user.user_id,
@@ -34,14 +34,14 @@ def get_available_checkins():
             status='approved'
         ).all()
         
-        # 获取每个预约的签到状态
+        # Get check-in status for each reservation
         result = []
         for reservation in reservations:
             checkin_record = CheckIn.query.filter_by(
                 reservation_id=reservation.reservation_id
             ).first()
             
-            # 只显示未签到的预约
+            # Only show reservations not checked in
             if checkin_record and checkin_record.status == 'not_arrived':
                 result.append({
                     'reservation_id': reservation.reservation_id,
@@ -55,13 +55,13 @@ def get_available_checkins():
                 })
         
         return success_response(
-            message='获取可签到预约成功',
+            message='Successfully retrieved available check-ins',
             data=result
         )
         
     except Exception as e:
         return error_response(
-            message=f'获取可签到预约失败: {str(e)}',
+            message=f'Failed to get available check-ins: {str(e)}',
             code=500
         )
 
@@ -70,7 +70,7 @@ def get_available_checkins():
 @jwt_required()
 def checkin():
     """
-    访客签到（指定预约ID）
+    Visitor check-in (specify reservation ID)
     
     POST /api/v1/checkin
     {
@@ -82,34 +82,34 @@ def checkin():
         reservation_id = data.get('reservation_id')
         
         if not reservation_id:
-            return error_response(message='缺少预约ID', code=400)
+            return error_response(message='Missing reservation ID', code=400)
         
-        # 获取当前用户
+        # Get current user
         current_user_id = get_jwt_identity()
         user = User.query.get(current_user_id)
         
         if not user:
-            return error_response(message='用户不存在', code=404)
+            return error_response(message='User not found', code=404)
         
-        # 查找预约
+        # Find reservation
         reservation = Reservation.query.get(reservation_id)
         
         if not reservation:
-            return error_response(message='预约不存在', code=404)
+            return error_response(message='Reservation not found', code=404)
         
-        # 验证预约归属
+        # Verify reservation ownership
         if reservation.visitor_id != user.user_id:
-            return error_response(message='无权签到此预约', code=403)
+            return error_response(message='No permission to check in this reservation', code=403)
         
-        # 验证预约状态
+        # Verify reservation status
         if reservation.status != 'approved':
             return error_response(
-                message='预约未批准，无法签到',
+                message='Reservation not approved, cannot check in',
                 code=400,
                 error_code='CHK_001'
             )
         
-        # 验证日期
+        # Verify date
         if reservation.visit_date != date.today():
             return error_response(
                 message='只能在预约当天签到',
@@ -117,7 +117,7 @@ def checkin():
                 error_code='CHK_002'
             )
         
-        # 查找对应的签到记录
+        # Find对应的签到记录
         checkin_record = CheckIn.query.filter_by(
             reservation_id=reservation.reservation_id
         ).first()
@@ -125,7 +125,7 @@ def checkin():
         if not checkin_record:
             return error_response(message='签到记录不存在', code=404)
         
-        # 验证：是否已经签到
+        # Verify：是否已经签到
         if checkin_record.status in ['checked_in', 'checked_out']:
             return error_response(
                 message='该预约已经签到过了',
@@ -133,7 +133,7 @@ def checkin():
                 error_code='CHK_003'
             )
         
-        # 执行签到
+        # Execute签到
         checkin_record.status = 'checked_in'
         checkin_record.checkin_time = datetime.now()  # 使用本地时间
         
@@ -154,7 +154,7 @@ def checkin():
     except Exception as e:
         db.session.rollback()
         return error_response(
-            message=f'签到失败: {str(e)}',
+            message=f'Check-in failed: {str(e)}',
             code=500
         )
 

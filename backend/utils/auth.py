@@ -1,5 +1,5 @@
 """
-认证工具
+Authentication Utilities
 """
 import bcrypt
 from functools import wraps
@@ -11,41 +11,41 @@ from utils.response import error_response
 
 def hash_password(password):
     """
-    哈希密码
+    Hash password
     
     Args:
-        password: 明文密码
+        password: Plain text password
     
     Returns:
-        哈希后的密码
+        Hashed password
     """
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
 
 def verify_password(password, hashed):
     """
-    验证密码
+    Verify password
     
     Args:
-        password: 明文密码
-        hashed: 哈希密码
+        password: Plain text password
+        hashed: Hashed password
     
     Returns:
-        布尔值
+        Boolean value
     """
     return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
 
 def get_current_user():
     """
-    获取当前登录用户
+    Get current logged-in user
     
     Returns:
-        User对象或None
+        User object or None
     """
     try:
         user_id_str = get_jwt_identity()
-        user_id = int(user_id_str)  # 转换回整数
+        user_id = int(user_id_str)  # Convert back to integer
         return User.query.get(user_id)
     except:
         return None
@@ -53,10 +53,10 @@ def get_current_user():
 
 def role_required(*roles):
     """
-    角色权限装饰器
+    Role permission decorator
     
     Args:
-        *roles: 允许的角色列表
+        *roles: List of allowed roles
     
     Usage:
         @role_required(UserRole.ADMIN, UserRole.STAFF)
@@ -71,14 +71,14 @@ def role_required(*roles):
             
             if not user:
                 return error_response(
-                    message='用户不存在',
+                    message='User not found',
                     code=401,
                     error_code='AUTH_001'
                 )
             
             if user.role not in roles:
                 return error_response(
-                    message='权限不足',
+                    message='Insufficient permissions',
                     code=403,
                     error_code='AUTH_003'
                 )
@@ -91,10 +91,10 @@ def role_required(*roles):
 
 def get_client_ip():
     """
-    获取客户端IP地址
+    Get client IP address
     
     Returns:
-        IP地址字符串
+        IP address string
     """
     if request.headers.get('X-Forwarded-For'):
         return request.headers.get('X-Forwarded-For').split(',')[0]

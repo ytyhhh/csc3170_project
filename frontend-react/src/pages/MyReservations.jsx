@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Card, Table, Tag, Button, Space, Modal, message, Input, DatePicker, Select } from 'antd'
+import { Card, Table, Tag, Button, Space, Modal, message, Input, DatePicker, Select, Form, TimePicker, InputNumber } from 'antd'
 import { EditOutlined, DeleteOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import { reservationsAPI } from '../services/api'
+import { reservationsAPI, locationsAPI } from '../services/api'
 import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 
@@ -15,11 +15,14 @@ function MyReservations() {
   const [detailModalVisible, setDetailModalVisible] = useState(false)
   const [editModalVisible, setEditModalVisible] = useState(false)
   const [selectedReservation, setSelectedReservation] = useState(null)
+  const [locations, setLocations] = useState([])
+  const [form] = Form.useForm()
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
 
   useEffect(() => {
     fetchReservations()
+    fetchLocations()
   }, [])
 
   const fetchReservations = async () => {
@@ -36,6 +39,53 @@ function MyReservations() {
       setReservations([])
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchLocations = async () => {
+    try {
+      const response = await locationsAPI.getLocations()
+      setLocations(response.data || [])
+    } catch (error) {
+      console.error('Failed to fetch locations:', error)
+    }
+  }
+
+  const handleEdit = (record) => {
+    setSelectedReservation(record)
+    form.setFieldsValue({
+      location_id: record.location_id,
+      visit_date: dayjs(record.visit_date),
+      start_time: dayjs(record.start_time, 'HH:mm:ss'),
+      end_time: dayjs(record.end_time, 'HH:mm:ss'),
+      visitor_count: record.visitor_count,
+      visit_purpose: record.visit_purpose || record.purpose,
+    })
+    setEditModalVisible(true)
+  }
+
+  const handleEditSubmit = async () => {
+    try {
+      const values = await form.validateFields()
+      const data = {
+        location_id: values.location_id,
+        visit_date: values.visit_date.format('YYYY-MM-DD'),
+        visit_time_start: values.start_time.format('HH:mm:ss'),
+        visit_time_end: values.end_time.format('HH:mm:ss'),
+        visitor_count: values.visitor_count,
+        purpose: values.visit_purpose || null,
+      }
+
+      await reservationsAPI.updateReservation(selectedReservation.reservation_id, data)
+      message.success(t('reservations.updateSuccess') || '预约修改成功')
+      setEditModalVisible(false)
+      form.resetFields()
+      fetchReservations()
+    } catch (error) {
+      if (error.errorFields) {
+        return
+      }
+      message.error(error.message || t('reservations.updateFailed') || '修改失败')
     }
   }
 
@@ -134,10 +184,7 @@ function MyReservations() {
               <Button
                 type="link"
                 icon={<EditOutlined />}
-                onClick={() => {
-                  setSelectedReservation(record)
-                  setEditModalVisible(true)
-                }}
+                onClick={() => handleEdit(record)}
               >
                 {t('common.edit')}
               </Button>
@@ -216,6 +263,86 @@ function MyReservations() {
             )}
           </div>
         )}
+      </Modal>
+
+      {/* 编辑模态框 */}
+      <Modal
+        title={t('reservations.editReservation') || '编辑预约'}
+        open={editModalVisible}
+        onOk={handleEditSubmit}
+        onCancel={() => {
+          setEditModalVisible(false)
+          form.resetFields()
+        }}
+        okText={t('common.save') || '保存'}
+        cancelText={t('common.cancel') || '取消'}
+        width={600}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+        >
+          <Form.Item
+            name="location_id"
+            label={t('reservations.location') || '访问地点'}
+            rules={[{ required: true, message: t('createReservation.locationRequired') || '请选择地点' }]}
+          >
+            <Select placeholder={t('createReservation.locationPlaceholder') || '请选择地点'}>
+              {locations.map(loc => (
+                <Option key={loc.location_id} value={loc.location_id}>
+                  {i18n.language === 'en' && loc.location_name_en ? loc.location_name_en : loc.location_name}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            name="visit_date"
+            label={t('createReservation.visitDate') || '访问日期'}
+            rules={[{ required: true, message: t('createReservation.dateRequired') || '请选择日期' }]}
+          >
+            <DatePicker
+              style={{ width: '100%' }}
+              format="YYYY-MM-DD"
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="start_time"
+            label={t('createReservation.startTime') || '开始时间'}
+            rules={[{ required: true, message: t('createReservation.startTimeRequired') || '请选择开始时间' }]}
+          >
+            <TimePicker format="HH:mm" style={{ width: '100%' }} />
+          </Form.Item>
+
+          <Form.Item
+            name="end_time"
+            label={t('createReservation.endTime') || '结束时间'}
+            rules={[{ required: true, message: t('createReservation.endTimeRequired') || '请选择结束时间' }]}
+          >
+            <TimePicker format="HH:mm" style={{ width: '100%' }} />
+          </Form.Item>
+
+          <Form.Item
+            name="visitor_count"
+            label={t('createReservation.visitorCount') || '访客人数'}
+            rules={[{ required: true, message: t('createReservation.visitorCountRequired') || '请输入访客人数' }]}
+          >
+            <InputNumber min={1} style={{ width: '100%' }} />
+          </Form.Item>
+
+          <Form.Item
+            name="visit_purpose"
+            label={t('createReservation.purpose') || '访问目的'}
+          >
+            <TextArea
+              rows={4}
+              placeholder={t('createReservation.purposePlaceholder') || '请输入访问目的'}
+              showCount
+              maxLength={500}
+            />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   )

@@ -1,5 +1,5 @@
 """
-CUHK(SZ) 访客管理系统 - Flask应用主文件
+CUHK(SZ) Visitor Management System - Flask Application Main File
 """
 from flask import Flask, jsonify
 from flask_cors import CORS
@@ -14,36 +14,36 @@ import os
 
 
 def create_app(config_name=None):
-    """应用工厂函数"""
+    """Application factory function"""
     
     app = Flask(__name__)
     
-    # 加载配置
+    # Load configuration
     app.config.from_object(get_config(config_name))
     
-    # 初始化扩展
+    # Initialize extensions
     db.init_app(app)
     CORS(app, origins=app.config['CORS_ORIGINS'])
     jwt = JWTManager(app)
     
-    # 配置日志
+    # Configure logging
     setup_logging(app)
     
-    # 初始化数据库监控（性能优化）
+    # Initialize database monitoring (performance optimization)
     init_monitoring(app)
-    app.logger.info("✅ 数据库性能监控已启动")
+    app.logger.info("✅ Database performance monitoring started")
     
-    # 注册蓝图
+    # Register blueprints
     register_blueprints(app)
     
-    # 注册错误处理器
+    # Register error handlers
     register_error_handlers(app)
     
-    # JWT错误处理
+    # JWT error handling
     @jwt.expired_token_loader
     def expired_token_callback(jwt_header, jwt_payload):
         return error_response(
-            message='Token已过期，请重新登录',
+            message='Token expired, please login again',
             code=401,
             error_code='AUTH_002'
         )
@@ -51,7 +51,7 @@ def create_app(config_name=None):
     @jwt.invalid_token_loader
     def invalid_token_callback(error):
         return error_response(
-            message='Token无效',
+            message='Invalid token',
             code=401,
             error_code='AUTH_002'
         )
@@ -59,23 +59,23 @@ def create_app(config_name=None):
     @jwt.unauthorized_loader
     def unauthorized_callback(error):
         return error_response(
-            message='缺少认证Token',
+            message='Missing authentication token',
             code=401,
             error_code='AUTH_002'
         )
     
-    # 健康检查接口
+    # Health check endpoint
     @app.route('/health')
     def health_check():
-        """健康检查"""
+        """Health check endpoint"""
         return success_response(data={'status': 'healthy'})
     
-    # API根路径
+    # API root path
     @app.route('/api/v1')
     def api_root():
-        """API根路径"""
+        """API root endpoint"""
         return success_response(
-            message='CUHK(SZ) 访客管理系统 API',
+            message='CUHK(SZ) Visitor Management System API',
             data={
                 'version': '1.0',
                 'endpoints': {
@@ -93,7 +93,7 @@ def create_app(config_name=None):
 
 
 def register_blueprints(app):
-    """注册蓝图"""
+    """Register blueprints"""
     from routes.auth import auth_bp
     from routes.users import users_bp
     from routes.reservations import reservations_bp
@@ -116,35 +116,35 @@ def register_blueprints(app):
 
 
 def register_error_handlers(app):
-    """注册错误处理器"""
+    """Register error handlers"""
     
     @app.errorhandler(400)
     def bad_request(error):
-        return error_response(message='请求参数错误', code=400)
+        return error_response(message='Bad request', code=400)
     
     @app.errorhandler(404)
     def not_found(error):
-        return error_response(message='资源不存在', code=404)
+        return error_response(message='Resource not found', code=404)
     
     @app.errorhandler(500)
     def internal_error(error):
         app.logger.error(f'Internal error: {error}')
-        return error_response(message='服务器内部错误', code=500)
+        return error_response(message='Internal server error', code=500)
     
     @app.errorhandler(Exception)
     def handle_exception(error):
         app.logger.error(f'Unhandled exception: {error}', exc_info=True)
-        return error_response(message='服务器错误', code=500)
+        return error_response(message='Server error', code=500)
 
 
 def setup_logging(app):
-    """配置日志"""
+    """Configure logging"""
     if not app.debug:
-        # 创建日志目录
+        # Create logs directory
         if not os.path.exists('logs'):
             os.mkdir('logs')
         
-        # 文件日志
+        # File logging
         file_handler = RotatingFileHandler(
             app.config['LOG_FILE'],
             maxBytes=10240000,  # 10MB
@@ -157,14 +157,14 @@ def setup_logging(app):
         app.logger.addHandler(file_handler)
         
         app.logger.setLevel(getattr(logging, app.config['LOG_LEVEL']))
-        app.logger.info('访客管理系统启动')
+        app.logger.info('Visitor Management System started')
 
 
 if __name__ == '__main__':
     app = create_app()
     app.run(
         host=os.getenv('HOST', '0.0.0.0'),
-        port=int(os.getenv('PORT', 5001)),  # 改为5001避免macOS AirPlay占用5000端口
+        port=int(os.getenv('PORT', 5001)),  # Changed to 5001 to avoid macOS AirPlay port 5000
         debug=app.config['DEBUG']
     )
 

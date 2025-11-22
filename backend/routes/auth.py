@@ -1,5 +1,5 @@
 """
-认证相关路由
+Authentication Routes
 """
 from flask import Blueprint, request
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
@@ -51,7 +51,7 @@ class LoginRequest(BaseModel):
 @auth_bp.route('/register', methods=['POST'])
 def register():
     """
-    用户注册
+    User registration
     
     POST /api/v1/auth/register
     {
@@ -75,15 +75,15 @@ def register():
                 details={'field': str(e)}
             )
         
-        # 检查用户名是否存在
+        # Check用户名是否存在
         if User.query.filter_by(username=req.username).first():
             return error_response(
-                message='用户名已存在',
+                message='Username already exists',
                 code=409,
                 error_code='AUTH_004'
             )
         
-        # 检查邮箱是否存在
+        # Check邮箱是否存在
         if User.query.filter_by(email=req.email).first():
             return error_response(
                 message='邮箱已被注册',
@@ -91,7 +91,7 @@ def register():
                 error_code='AUTH_005'
             )
         
-        # 创建用户
+        # Create用户
         user = User(
             username=req.username,
             password_hash=hash_password(req.password),
@@ -104,7 +104,7 @@ def register():
         db.session.commit()
         
         return success_response(
-            message='注册成功',
+            message='Registration successful',
             code=201,
             data=user.to_dict()
         )
@@ -120,7 +120,7 @@ def register():
 @auth_bp.route('/login', methods=['POST'])
 def login():
     """
-    用户登录
+    User login
     
     POST /api/v1/auth/login
     {
@@ -140,25 +140,25 @@ def login():
                 code=400
             )
         
-        # 查找用户
+        # Find用户
         user = User.query.filter_by(username=req.username).first()
         
         if not user:
             return error_response(
-                message='用户名或密码错误',
+                message='Invalid username or password',
                 code=401,
                 error_code='AUTH_001'
             )
         
-        # 验证密码
+        # Verify密码
         if not verify_password(req.password, user.password_hash):
             return error_response(
-                message='用户名或密码错误',
+                message='Invalid username or password',
                 code=401,
                 error_code='AUTH_001'
             )
         
-        # 检查账户状态
+        # Check账户状态
         user_status = user.status if isinstance(user.status, str) else user.status.value
         if user_status == 'banned':
             return error_response(
@@ -178,7 +178,7 @@ def login():
         access_token = create_access_token(identity=str(user.user_id))
         
         return success_response(
-            message='登录成功',
+            message='Login successful',
             data={
                 'token': access_token,
                 'user': user.to_dict(),
@@ -219,12 +219,12 @@ def get_current_user_info():
     """
     try:
         user_id_str = get_jwt_identity()
-        user_id = int(user_id_str)  # 转换回整数
+        user_id = int(user_id_str)  # Convert回整数
         user = User.query.get(user_id)
         
         if not user:
             return error_response(
-                message='用户不存在',
+                message='User not found',
                 code=404
             )
         
